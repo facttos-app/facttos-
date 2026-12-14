@@ -45,3 +45,33 @@ self.addEventListener("fetch", function (e) {
       })
   );
 });
+/* ---- Notifications push ---- */
+self.addEventListener("push", function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) {}
+  e.waitUntil(
+    self.registration.showNotification(d.title || "Nouveau message", {
+      body: d.body || "",
+      icon: "icon-192.png",
+      badge: "icon-192.png",
+      tag: d.conversationId || "message",
+      renotify: true,
+      data: { conversationId: d.conversationId || null }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var cid = e.notification.data && e.notification.data.conversationId;
+  var url = new URL("./", self.registration.scope);
+  if (cid) url.searchParams.set("c", cid);
+  e.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        if ("focus" in list[i]) return list[i].focus();
+      }
+      return clients.openWindow(url.href);
+    })
+  );
+});
