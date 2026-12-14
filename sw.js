@@ -45,18 +45,23 @@ self.addEventListener("fetch", function (e) {
       })
   );
 });
+
 /* ---- Notifications push ---- */
 self.addEventListener("push", function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) {}
   e.waitUntil(
-    self.registration.showNotification(d.title || "Nouveau message", {
-      body: d.body || "",
-      icon: "icon-192.png",
-      badge: "icon-192.png",
-      tag: d.conversationId || "message",
-      renotify: true,
-      data: { conversationId: d.conversationId || null }
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      // si l'app est ouverte et visible à l'écran, pas besoin de notification
+      var visible = list.some(function (c) { return c.visibilityState === "visible"; });
+      if (visible) return;
+      return self.registration.showNotification(d.title || "Nouveau message", {
+        body: d.body || "",
+        icon: "icon-192.png",
+        tag: d.conversationId || "message",
+        renotify: true,
+        data: { conversationId: d.conversationId || null }
+      });
     })
   );
 });
@@ -69,7 +74,11 @@ self.addEventListener("notificationclick", function (e) {
   e.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
       for (var i = 0; i < list.length; i++) {
-        if ("focus" in list[i]) return list[i].focus();
+        var c = list[i];
+        if ("focus" in c) {
+          if (cid) c.postMessage({ type: "open-conv", conversationId: cid });
+          return c.focus();
+        }
       }
       return clients.openWindow(url.href);
     })
