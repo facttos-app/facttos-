@@ -11,6 +11,14 @@
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   var FLAG = "facttos_push_off";
 
+  /* accès au client Supabase de l'app (exposé par index.html) */
+  function A() { return window.FACTTOS || null; }
+  function db() {
+    var a = A();
+    if (!a || !a.sb) throw new Error("L'app n'est pas à jour : ferme-la complètement puis rouvre-la.");
+    return a.sb;
+  }
+
   function flagGet() { try { return localStorage.getItem(FLAG) === "1"; } catch (e) { return false; } }
   function flagSet(on) { try { if (on) localStorage.setItem(FLAG, "1"); else localStorage.removeItem(FLAG); } catch (e) {} }
 
@@ -32,7 +40,7 @@
   async function save(sub) {
     var j = sub.toJSON();
     if (!j.endpoint || !j.keys) throw new Error("Abonnement incomplet");
-    var r = await sb.rpc("save_push_subscription", { e: j.endpoint, k: j.keys.p256dh, a: j.keys.auth });
+    var r = await db().rpc("save_push_subscription", { e: j.endpoint, k: j.keys.p256dh, a: j.keys.auth });
     if (r.error) throw r.error;
   }
 
@@ -58,18 +66,19 @@
   }
 
   async function disable() {
-    flagSet(true);
     var sub = await current();
-    if (!sub) return;
-    var r = await sb.rpc("delete_push_subscription", { e: sub.endpoint });
-    if (r.error) throw r.error;
-    await sub.unsubscribe();
+    if (sub) {
+      var r = await db().rpc("delete_push_subscription", { e: sub.endpoint });
+      if (r.error) throw r.error;
+      await sub.unsubscribe();
+    }
+    flagSet(true);
   }
 
   /* à la déconnexion : ce téléphone ne reçoit plus les notifications de ce compte */
   async function forget() {
     var sub = await current();
-    if (sub) await sb.rpc("delete_push_subscription", { e: sub.endpoint });
+    if (sub) await db().rpc("delete_push_subscription", { e: sub.endpoint });
   }
 
   /* à la connexion : si les notifications sont déjà autorisées, on réassocie ce téléphone au compte */
@@ -91,7 +100,7 @@
   function maybePrompt() {
     if (prompted || !supported || document.getElementById("pushbar")) return;
     if (Notification.permission !== "default" || flagGet() || snoozed()) return;
-    if (typeof me === "undefined" || !me) return;
+    if (!A() || !A().me()) return;
     prompted = true;
     var bar = document.createElement("div");
     bar.id = "pushbar";
@@ -115,7 +124,7 @@
 
   /* ---- Case à cocher dans « Mon compte » ---- */
   var note = null;
-  function showNote(t) { if (!note) return; note.hidden = !t; note.textContent = t || ""; }
+  function showNote(t, ok) { if (!note) return; note.hidden = !t; note.textContent = t || ""; note.style.color = ok ? "#2E9E5B" : "#D6336C"; }
 
   async function refresh() {
     var cb = document.getElementById("acn");
@@ -130,8 +139,17 @@
     cb.disabled = false;
     var s = await current();
     cb.checked = Notification.permission === "granted" && !!s;
-    showNote(Notification.permission === "denied"
-      ? "Notifications bloquées : autorise-les dans les réglages du navigateur." : "");
+    if (Notification.permission === "denied") {
+      showNote("Notifications bloquées : autorise-les dans les réglages du navigateur.");
+      return;
+    }
+    if (cb.checked) {
+      showNote("Vérification de l'enregistrement…", true);
+      try { await save(s); showNote("✓ Ce téléphone est enregistré pour les notifications.", true); }
+      catch (e) {
+        showNote("Enregistrement impossible : " + (e && e.message ? e.message : String(e)) + (e && e.code ? " [" + e.code + "]" : ""));
+      }
+    } else showNote("");
   }
 
   function buildUI() {
@@ -167,11 +185,12 @@
     var n = 0, reloaded = false;
     function go() {
       n++;
-      if (typeof me !== "undefined" && me && typeof convs !== "undefined" && Array.isArray(convs)) {
-        if (convs.some(function (c) { return c.id === id; })) { open(id); return; }
-        if (!reloaded && n > 6 && typeof loadConvs === "function") {
+      var a = A();
+      if (a && a.me() && Array.isArray(a.convs())) {
+        if (a.convs().some(function (c) { return c.id === id; })) { a.open(id); return; }
+        if (!reloaded && n > 6) {
           reloaded = true;
-          Promise.resolve(loadConvs()).catch(function () {}).then(function () { setTimeout(go, 300); });
+          Promise.resolve(a.reload()).catch(function () {}).then(function () { setTimeout(go, 300); });
           return;
         }
       }
@@ -182,20 +201,21 @@
 
   buildUI();
 
-  if (window.sb && sb.auth) {
-    sb.auth.onAuthStateChange(function (ev, s) {
+  if (A() && A().sb && A().sb.auth) {
+    var auth = A().sb.auth;
+    auth.onAuthStateChange(function (ev, s) {
       if (s && s.user && (ev === "SIGNED_IN" || ev === "INITIAL_SESSION")) {
         setTimeout(function () { sync(s.user.id); }, 2000);
         setTimeout(maybePrompt, 5000);
       }
     });
-    var so = sb.auth.signOut;
-    sb.auth.signOut = function () {
+    var so = auth.signOut;
+    auth.signOut = function () {
       var a = arguments;
       return Promise.race([
         forget().catch(function () {}),
         new Promise(function (r) { setTimeout(r, 2500); })
-      ]).then(function () { return so.apply(sb.auth, a); });
+      ]).then(function () { return so.apply(auth, a); });
     };
   }
 

@@ -4654,6 +4654,7 @@ var PAGES=(function(){
   if(cu&&r.error&&isNetErr(r.error)){start(cu,true);return}
   $("auth").hidden=false;loadSettings();
 })();
+window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},open:function(id){return open(id)},reload:function(){return loadConvs()}};
 })();
 </script>
 <script src="push.js"></script>
