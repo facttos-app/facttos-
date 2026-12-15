@@ -1054,7 +1054,8 @@ $("list").onclick=function(e){if(lpFired){lpFired=false;return}var b=e.target.cl
 /* ---- Nouvelle conversation ---- */
 $("new").onclick=async function(){
   try{await loadFriends()}catch(e){}
-  renderPicker($("nfl"),friends.filter(function(f){return f.status==="accepted"}),"Tu n'as pas encore d'amis.");
+  renderPicker($("nfl"),friends.filter(function(f){return f.status==="accepted"}),"Tu n'as pas encore d'amis. Tu peux écrire à n'importe qui : cherche son nom.");
+  if(friends.some(function(f){return f.status==="accepted"}))$("nfl").insertAdjacentHTML("beforeend",'<button type="button" class="send" data-open="friends">Écrire à quelqu\'un d\'autre (recherche)</button>');
   $("ngn").value="";$("ngn").hidden=true;say($("nm"),"");$("dlg").showModal();
 };
 $("cancel").onclick=function(){$("dlg").close()};
@@ -2816,7 +2817,6 @@ $("apm").onclick=function(){
   var isF=friends.some(function(f){return f.status==="accepted"&&f.other_id===u});
   var ex=convs.some(function(c){return !c.group&&c.members.indexOf(u)>=0});
   $("apv").close();
-  if(!ex&&!isF){alert("Ajoute cette personne en ami pour pouvoir lui écrire.");return}
   startChat(u);
 };
 /* ---- photos : copie locale ---- */
@@ -2887,7 +2887,8 @@ async function searchPeople(q){
   await loadAvatars(d.map(function(x){return x.id}));
   $("fres").innerHTML=d.length?'<h3 class="fh">Résultats</h3>'+d.map(function(x){
     names[x.id]=x.name;
-    var b=x.relation==="none"?'<button data-a="prof" data-id="'+x.id+'">Profil</button><button data-a="add" data-id="'+x.id+'">Ajouter</button>':x.relation==="pending_out"?'<span class="mute">Demande envoyée</span>':x.relation==="pending_in"?'<button data-a="acc" data-fid="'+x.fid+'">Accepter</button>':'<span class="mute">Ami</span>';
+    var w='<button data-a="chat" data-id="'+x.id+'">Écrire</button>';
+    var b=x.relation==="none"?'<button data-a="prof" data-id="'+x.id+'">Profil</button>'+w+'<button data-a="add" data-id="'+x.id+'">Ajouter</button>':x.relation==="pending_out"?'<span class="mute">Demande envoyée</span>'+w:x.relation==="pending_in"?'<button data-a="acc" data-fid="'+x.fid+'">Accepter</button>'+w:'<span class="mute">Ami</span>'+w;
     return frow(x.name,b,x.id);
   }).join(""):'<p class="mute">Aucune personne trouvée.</p>';
 }
@@ -2912,7 +2913,7 @@ async function startChat(uid){
   var c=await sb.from("conversations").insert({name:null,is_group:false}).select().single();
   if(c.error){alert(c.error.message);return}
   var r=await sb.from("members").insert([{conversation_id:c.data.id,user_id:me.id},{conversation_id:c.data.id,user_id:uid}]);
-  if(r.error){alert(r.error.message);return}
+  if(r.error){alert(/row-level security|violates/i.test(r.error.message)?"Impossible d'écrire à cette personne : elle n'accepte pas les messages des inconnus, ou tu as atteint la limite de nouvelles discussions du jour.":r.error.message);return}
   setTab("chats");await loadConvs();open(c.data.id);
 }
 $("frb").onclick=openFriends;
