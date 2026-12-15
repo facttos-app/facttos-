@@ -378,6 +378,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
       <input class="field" id="fq" placeholder="Rechercher une personne par nom (3 lettres minimum)" autocomplete="off">
       <div id="fres"></div>
       <div id="flist"></div>
+      <div id="fdir"></div>
     </div>
     <div class="pane" id="sp" hidden></div>
     <div class="pane" id="cp" hidden></div>
@@ -658,7 +659,7 @@ async function start(user,off){
   if(off){offlineMode=true;await loadFromCache();renderChat();updateOfflineUI();return}
   try{
     await loadBlocks();await loadMe();try{await loadFriends()}catch(e){}await loadSettings();await loadConvs();renderChat();listen();if(CALLS)CALLS.listen();if(GCALLS)GCALLS.listen();
-    flushOutbox();prefetchMsgs();
+    flushOutbox();prefetchMsgs();if(!convs.length)autoPeople();
   }catch(err){
     if(isNetErr(err)){offlineMode=true;await loadFromCache();renderChat();updateOfflineUI()}
     else showErr(err);
@@ -733,7 +734,7 @@ function renderList(){
   });
   var msg="";
   if(!rows.length){
-    if(!convs.length)msg="Aucune conversation.<br>Appuie sur Amis pour trouver des amis,<br>puis sur ＋ pour leur écrire.";
+    if(!convs.length)msg='<div>Aucune conversation.<br>Voici les personnes de FACTYOS :<br>écris-leur ou envoie-leur une invitation.<br><br><button class="send" data-go-people="1">Voir les personnes</button></div>';
     else if(q)msg="Aucun résultat.";
     else if(filt==="unread")msg="Aucune conversation non lue.";
     else if(filt==="fav")msg="Aucun favori.<br>Appuie longuement sur une conversation pour l'ajouter.";
@@ -1049,7 +1050,7 @@ function listen(){
   }).on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},function(p){applyUpdate(p.new)
   }).on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},function(p){applyDelete(p.old.id)}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"members"},function(p){applyRead(p.new)}).subscribe();
 }
-$("list").onclick=function(e){if(lpFired){lpFired=false;return}var b=e.target.closest(".row");if(b)open(b.dataset.id)};
+$("list").onclick=function(e){if(lpFired){lpFired=false;return}if(e.target.closest("[data-go-people]")){openFriends();return}var b=e.target.closest(".row");if(b)open(b.dataset.id)};
 
 /* ---- Nouvelle conversation ---- */
 $("new").onclick=async function(){
@@ -2876,7 +2877,7 @@ function renderFriends(){
       fr=friends.filter(function(f){return f.status==="accepted"}),h="";
   if(inc.length)h+='<h3 class="fh">Demandes reçues</h3>'+inc.map(function(f){return frow(f.other_name,'<button data-a="acc" data-fid="'+f.fid+'">Accepter</button><button data-a="dec" data-fid="'+f.fid+'">Refuser</button>',f.other_id)}).join("");
   if(out.length)h+='<h3 class="fh">Demandes envoyées</h3>'+out.map(function(f){return frow(f.other_name,'<button data-a="rem" data-id="'+f.other_id+'">Annuler</button>',f.other_id)}).join("");
-  h+='<h3 class="fh">Mes amis ('+fr.length+')</h3>'+(fr.length?fr.map(function(f){return frow(f.other_name,'<button data-a="prof" data-id="'+f.other_id+'">Profil</button><button data-a="chat" data-id="'+f.other_id+'">Écrire</button>',f.other_id)}).join(""):'<p class="mute">Aucun ami pour l\'instant. Cherche une personne par son nom ci-dessus.</p>');
+  h+='<h3 class="fh">Mes amis ('+fr.length+')</h3>'+(fr.length?fr.map(function(f){return frow(f.other_name,'<button data-a="prof" data-id="'+f.other_id+'">Profil</button><button data-a="chat" data-id="'+f.other_id+'">Écrire</button>',f.other_id)}).join(""):'<p class="mute">Aucun ami pour l\'instant. Envoie une invitation aux personnes de la liste ci-dessous.</p>');
   $("flist").innerHTML=h;
 }
 async function searchPeople(q){
@@ -2905,7 +2906,40 @@ $("tabc").onclick=function(){if(history.state&&history.state.ftab&&!cur)history.
 async function openFriends(){
   setTab("friends");
   try{await loadFriends()}catch(e){}
-  renderFriends();$("fq").value="";$("fres").innerHTML="";
+  renderFriends();$("fq").value="";$("fres").innerHTML="";$("fdir").hidden=false;loadDirectory(true);
+}
+function personRow(x){
+  names[x.id]=x.name;
+  var w='<button data-a="chat" data-id="'+x.id+'">Écrire</button>';
+  var b=x.relation==="none"?'<button data-a="prof" data-id="'+x.id+'">Profil</button>'+w+'<button data-a="add" data-id="'+x.id+'">Inviter</button>':x.relation==="pending_out"?'<span class="mute">Invitation envoyée</span>'+w:x.relation==="pending_in"?'<button data-a="acc" data-fid="'+x.fid+'" data-id="'+x.id+'">Accepter</button>'+w:'<span class="mute">Ami</span>'+w;
+  return frow(x.name,b,x.id);
+}
+var dirOff=0,dirBusy=false,dirEnd=false;
+async function loadDirectory(reset){
+  var box=$("fdir");if(!box||dirBusy)return;
+  if(reset){dirOff=0;dirEnd=false;box.innerHTML=""}
+  if(dirEnd)return;
+  dirBusy=true;
+  var mo=$("dmore");if(mo)mo.remove();
+  try{
+    var r=await sb.rpc("list_people",{p_limit:30,p_offset:dirOff});
+    if(r.error){if(reset)box.innerHTML='<p class="msg">'+esc(r.error.message)+'</p>';return}
+    var d=r.data||[];
+    dirOff+=d.length;if(d.length<30)dirEnd=true;
+    await loadAvatars(d.map(function(x){return x.id}));
+    var h=(reset?'<h3 class="fh">Personnes sur FACTYOS</h3>':'')+d.map(personRow).join("");
+    if(reset&&!d.length)h+='<p class="mute">Personne d\'autre pour l\'instant.</p>';
+    if(!dirEnd)h+='<button type="button" class="send" id="dmore">Voir plus</button>';
+    box.insertAdjacentHTML("beforeend",h);
+  }finally{dirBusy=false}
+}
+$("fdir").addEventListener("click",function(e){if(e.target.closest("#dmore"))loadDirectory(false)});
+function autoPeople(){
+  try{
+    if(offlineMode||tab!=="chats"||cur||localStorage.getItem("facttos_people_seen"))return;
+    localStorage.setItem("facttos_people_seen","1");
+    setTimeout(function(){if(tab==="chats"&&!cur)openFriends()},500);
+  }catch(e){}
 }
 async function startChat(uid){
   var ex=convs.filter(function(c){return !c.group&&c.members.indexOf(uid)>=0})[0];
@@ -2918,7 +2952,7 @@ async function startChat(uid){
 }
 $("frb").onclick=openFriends;
 $("fq").oninput=function(){
-  clearTimeout(fTimer);var v=this.value.trim();
+  clearTimeout(fTimer);var v=this.value.trim();$("fdir").hidden=v.length>=3;
   if(v.length<3){$("fres").innerHTML="";return}
   fTimer=setTimeout(function(){searchPeople(v)},350);
 };
@@ -2932,6 +2966,9 @@ $("fd").onclick=async function(e){
   else if(a==="dec")r=await sb.rpc("respond_friend_request",{fid:+b.dataset.fid,accept:false});
   else if(a==="rem"){if(b.dataset.c&&!confirm("Retirer cette personne de tes amis ?"))return;r=await sb.rpc("remove_friend",{other:b.dataset.id})}
   if(r&&r.error){alert(r.error.message);return}
+  if(b.closest("#fdir")){var sp=b.parentNode,wb='<button data-a="chat" data-id="'+b.dataset.id+'">Écrire</button>';
+    if(a==="add")sp.innerHTML='<span class="mute">Invitation envoyée</span>'+wb;
+    else if(a==="acc")sp.innerHTML='<span class="mute">Ami</span>'+wb}
   try{await loadFriends()}catch(x){}
   renderFriends();var q=$("fq").value.trim();if(q.length>=3)searchPeople(q);
 };
