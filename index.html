@@ -508,6 +508,15 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
   </form>
 </dialog>
 
+<dialog id="gi">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+    <h2 id="git" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h2>
+    <button type="button" id="gix" class="icon-btn" aria-label="Fermer">✕</button>
+  </div>
+  <p class="mute" id="gic" style="margin:0 0 6px"></p>
+  <div id="gil" style="max-height:60vh;overflow-y:auto"></div>
+</dialog>
+
 <dialog id="gd">
   <form id="gf">
     <h2>Ajouter au groupe</h2>
@@ -836,6 +845,7 @@ function renderChat(){
   },{passive:true});
   hydrate(box);
   $("back").onclick=function(){if(history.state&&history.state.fchat)history.back();else closeChat()};
+  if(c.group){var gtt=document.querySelector("#chat .top .tt");if(gtt){gtt.style.cursor="pointer";gtt.onclick=function(){openGroupInfo(c.id)}}}
   if($("callbtn"))$("callbtn").onclick=function(){CALLS.start(c,other)};
   if($("callvbtn"))$("callvbtn").onclick=function(){CALLS.start(c,other,true)};
   if($("gcallbtn"))$("gcallbtn").onclick=function(){GCALLS.start(c,false)};
@@ -844,6 +854,7 @@ function renderChat(){
   $("more").onclick=function(){
     var it=[];
     if(c.group){
+      it.push({t:"ℹ️ Infos du groupe",f:function(){openGroupInfo(c.id)}});
       it.push({t:"👥 Ajouter des membres",f:async function(){
         try{await loadFriends()}catch(e){}
         renderPicker($("gfl"),friends.filter(function(f){return f.status==="accepted"&&c.members.indexOf(f.other_id)<0}),"Aucun ami à ajouter.");
@@ -2941,6 +2952,53 @@ function autoPeople(){
     setTimeout(function(){if(tab==="chats"&&!cur)openFriends()},500);
   }catch(e){}
 }
+/* ---- Infos du groupe : membres et administrateurs ---- */
+var giData={cid:null,rows:[],all:false};
+function giRow(x){
+  var isMe=x.user_id===me.id,nm=isMe?"Vous":(x.name||"Compte supprimé");
+  var badge=x.is_admin?'<span style="font-size:12px;padding:3px 9px;border-radius:8px;background:rgba(123,47,247,.2);color:#B49BFF;white-space:nowrap">Admin du groupe</span>':'';
+  return '<div class="frow" data-uid="'+x.user_id+'" style="cursor:pointer"><span class="fn">'+avatarFor(x.user_id,nm," sm")+'<span class="fnm2"><span>'+esc(nm)+'</span>'+(x.is_founder?'<small>Fondateur du groupe</small>':'')+'</span></span><span>'+badge+'</span></div>';
+}
+function renderGroupInfo(){
+  var rows=giData.rows,meRow=rows.filter(function(x){return x.user_id===me.id})[0],others=rows.filter(function(x){return x.user_id!==me.id});
+  var LIM=10,list=giData.all?others:others.slice(0,LIM);
+  var h=(meRow?giRow(meRow):"")+list.map(giRow).join("");
+  if(!giData.all&&others.length>LIM)h+='<button type="button" id="gimore" class="send" style="margin-top:10px;width:100%">Voir tout ('+(others.length-LIM)+' autres)</button>';
+  $("gil").innerHTML=h;
+  $("gic").textContent=rows.length+(rows.length>1?" membres":" membre");
+}
+async function openGroupInfo(cid){
+  var c=convs.filter(function(x){return x.id===cid})[0];if(!c||!c.group)return;
+  giData={cid:cid,rows:[],all:false};
+  $("git").textContent=title(c);
+  $("gic").textContent=c.members.length+(c.members.length>1?" membres":" membre");
+  $("gil").innerHTML='<p class="mute">Chargement…</p>';
+  if(!$("gi").open)$("gi").showModal();
+  var r=await sb.rpc("group_members",{cid:cid});
+  if(r.error){$("gil").innerHTML='<p class="msg">'+esc(r.error.message)+'</p>';return}
+  giData.rows=r.data||[];
+  giData.rows.forEach(function(x){if(x.name)names[x.user_id]=x.name});
+  await loadAvatars(giData.rows.map(function(x){return x.user_id}));
+  renderGroupInfo();
+}
+async function setGroupAdmin(uid,on){
+  var r=await sb.rpc("set_group_admin",{cid:giData.cid,uid:uid,make_admin:on});
+  if(r.error){alert(r.error.message);return}
+  var x=giData.rows.filter(function(y){return y.user_id===uid})[0];if(x)x.is_admin=on||x.is_founder;
+  renderGroupInfo();
+}
+$("gix").onclick=function(){$("gi").close()};
+$("gil").onclick=function(e){
+  if(e.target.closest("#gimore")){giData.all=true;renderGroupInfo();return}
+  var r=e.target.closest(".frow[data-uid]");if(!r)return;
+  var uid=r.dataset.uid;if(uid===me.id)return;
+  var x=giData.rows.filter(function(y){return y.user_id===uid})[0];if(!x)return;
+  var m=giData.rows.filter(function(y){return y.user_id===me.id})[0],iAdmin=!!(m&&m.is_admin),iFounder=!!(m&&m.is_founder);
+  var it=[{t:"💬 Écrire",f:function(){$("gi").close();startChat(uid)}},{t:"👤 Voir le profil",f:function(){viewProfile(uid)}}];
+  if(iAdmin&&!x.is_admin)it.push({t:"⭐ Nommer administrateur",f:function(){setGroupAdmin(uid,true)}});
+  if(iFounder&&x.is_admin&&!x.is_founder)it.push({t:"Retirer des administrateurs",d:true,f:function(){setGroupAdmin(uid,false)}});
+  sheet(it);
+};
 async function startChat(uid){
   var ex=convs.filter(function(c){return !c.group&&c.members.indexOf(uid)>=0})[0];
   if(ex){setTab("chats");open(ex.id);return}
