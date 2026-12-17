@@ -5368,6 +5368,146 @@ var PAGES=(function(){
 window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},open:function(id){return open(id)},reload:function(){return loadConvs()}};
 })();
 </script>
+<!-- ===== Claviers Fon et Ewe : ajout autonome, ne modifie rien du code existant ===== -->
+<style>
+#fxkb{position:fixed;z-index:2147483000;display:none;align-items:center;gap:4px;padding:4px;max-width:calc(100vw - 16px);background:var(--panel,#fff);color:var(--ink,#1E1033);border:1px solid var(--line,#E5D9F2);border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.2);font-family:system-ui,"Noto Sans","Segoe UI",sans-serif}
+#fxkb.on{display:flex}
+#fxkb .fxl{display:flex;gap:2px;flex:none}
+#fxkb .fxc{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#fxkb .fxc::-webkit-scrollbar{display:none}
+#fxkb button{flex:none;min-width:38px;height:38px;padding:0 8px;border-radius:10px;font-size:19px;line-height:1;background:var(--input,#F1EAF9);color:inherit;touch-action:manipulation}
+#fxkb .fxl button{min-width:0;padding:0 10px;font-size:14px;font-weight:600}
+#fxkb button.sel{background:var(--me,#7B2FF7);color:var(--me-ink,#fff)}
+</style>
+<script>
+(function(){
+  var KEY="factyos_clavier";
+  var LANGUES={
+    Fon:["ɖ","ɛ","ɔ"],
+    Ewe:["ɖ","ɛ","ɔ","ƒ","ɣ","ŋ","ʋ"]
+  };
+  /* Marques de ton / nasalisation : aigu, grave, caron, circonflexe, tilde */
+  var MARQUES=[
+    ["\u0301","accent aigu (ton haut)"],
+    ["\u0300","accent grave (ton bas)"],
+    ["\u030C","caron (ton montant)"],
+    ["\u0302","accent circonflexe (ton descendant)"],
+    ["\u0303","tilde (voyelle nasale)"]
+  ];
+  var lang="FR",shift=false,cur=null,raf=0;
+  try{var s=localStorage.getItem(KEY);if(s==="Fon"||s==="Ewe"||s==="FR")lang=s}catch(e){}
+
+  var bar=document.createElement("div");
+  bar.id="fxkb";
+  bar.setAttribute("role","toolbar");
+  bar.setAttribute("aria-label","Clavier Fon et Ewe");
+  var lg=document.createElement("div");lg.className="fxl";
+  var ch=document.createElement("div");ch.className="fxc";
+  bar.appendChild(lg);bar.appendChild(ch);
+
+  function mk(txt,label){
+    var b=document.createElement("button");
+    b.type="button";b.textContent=txt;
+    if(label){b.title=label;b.setAttribute("aria-label",label)}
+    return b;
+  }
+
+  function paint(){
+    lg.innerHTML="";
+    ["FR","Fon","Ewe"].forEach(function(n){
+      var b=mk(n,n==="FR"?"Clavier français":"Clavier "+n);
+      b.dataset.l=n;
+      if(n===lang)b.className="sel";
+      lg.appendChild(b);
+    });
+    ch.innerHTML="";
+    if(lang==="FR")return;
+    var sh=mk("\u21E7","Majuscules");
+    sh.dataset.s="1";
+    if(shift)sh.className="sel";
+    ch.appendChild(sh);
+    LANGUES[lang].forEach(function(c){
+      var v=shift?c.toUpperCase():c;
+      var b=mk(v,v);
+      b.dataset.c=v;b.dataset.k="l";
+      ch.appendChild(b);
+    });
+    MARQUES.forEach(function(m){
+      var b=mk("\u25CC"+m[0],m[1]);
+      b.dataset.c=m[0];b.dataset.k="m";
+      ch.appendChild(b);
+    });
+  }
+
+  function eligible(el){
+    if(!el||el.nodeType!==1||el.disabled||el.readOnly)return false;
+    if(el.tagName==="TEXTAREA")return true;
+    if(el.tagName!=="INPUT")return false;
+    var t=(el.getAttribute("type")||"text").toLowerCase();
+    return t==="text"||t==="search";
+  }
+
+  function put(c,isLetter){
+    var el=(cur&&cur.isConnected)?cur:document.activeElement;
+    if(!eligible(el))return;
+    var a=el.selectionStart,b=el.selectionEnd;
+    if(a==null||b==null){a=b=el.value.length}
+    var ml=el.maxLength;
+    if(ml>0&&el.value.length-(b-a)+c.length>ml)return;
+    if(document.activeElement!==el){try{el.focus({preventScroll:true})}catch(e){el.focus()}}
+    el.setRangeText(c,a,b,"end");
+    el.dispatchEvent(new Event("input",{bubbles:true}));
+    if(isLetter&&shift){shift=false;paint()}
+  }
+
+  function place(){
+    raf=0;
+    var el=document.activeElement;
+    if(!eligible(el)||!el.isConnected){bar.classList.remove("on");return}
+    cur=el;
+    var host=el.closest("dialog")||document.body;
+    if(bar.parentNode!==host)host.appendChild(bar);
+    bar.style.width=lang==="FR"?"auto":Math.min(innerWidth-16,560)+"px";
+    bar.classList.add("on");
+    var vv=window.visualViewport;
+    var vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight;
+    var r=el.getBoundingClientRect();
+    var bw=bar.offsetWidth,bh=bar.offsetHeight;
+    var left=Math.max(8,Math.min(r.left,innerWidth-bw-8));
+    var top=r.top-bh-6;
+    if(top<vt+4)top=Math.min(r.bottom+6,vt+vh-bh-4);
+    bar.style.left=left+"px";
+    bar.style.top=top+"px";
+  }
+  function sched(){if(!raf)raf=requestAnimationFrame(place)}
+
+  /* Garde le focus sur le champ pendant l'appui sur la barre */
+  bar.addEventListener("mousedown",function(e){e.preventDefault()});
+  bar.addEventListener("click",function(e){
+    var b=e.target.closest?e.target.closest("button"):null;
+    if(!b)return;
+    e.preventDefault();e.stopPropagation();
+    if(b.dataset.l){
+      lang=b.dataset.l;shift=false;
+      try{localStorage.setItem(KEY,lang)}catch(x){}
+      paint();place();return;
+    }
+    if(b.dataset.s){shift=!shift;paint();return}
+    if(b.dataset.c!=null)put(b.dataset.c,b.dataset.k==="l");
+  });
+
+  document.addEventListener("focusin",sched);
+  document.addEventListener("focusout",function(){setTimeout(sched,150)});
+  window.addEventListener("resize",sched);
+  window.addEventListener("scroll",sched,true);
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",sched);
+    window.visualViewport.addEventListener("scroll",sched);
+  }
+  paint();
+})();
+</script>
+<!-- ===== Fin des claviers Fon et Ewe ===== -->
 <script src="push.js"></script>
 </body>
 </html>
