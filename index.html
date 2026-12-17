@@ -106,6 +106,25 @@ dialog.gpage[open]{display:flex;flex-direction:column}
 .gmg img{width:100%;height:100%;object-fit:cover;display:block}
 .cibig{width:104px;height:104px;margin:0 auto}
 .cibig .av{width:104px;height:104px;font-size:42px}
+.b.stk{background:transparent;box-shadow:none;padding:2px}
+.b.stk .stki{display:block;width:min(46vw,172px);height:auto;border-radius:14px}
+.b.stk time{float:none;display:block;text-align:right;padding:2px 6px 0}
+.emp.emx{display:block;padding:0;max-height:none;overflow:visible}
+.emt{display:flex;border-bottom:1px solid var(--line)}
+.emt button{flex:1;padding:10px 4px;font-weight:600;opacity:.6;border-bottom:3px solid transparent;border-radius:0;width:auto;height:auto;font-size:15px}
+.emt button.on{opacity:1;border-bottom-color:var(--me)}
+.emb.em{display:flex;flex-wrap:wrap;gap:2px;padding:6px 8px;max-height:190px;overflow-y:auto}
+.skg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;max-height:210px;overflow-y:auto}
+.skg button{position:relative;aspect-ratio:1;border-radius:14px;padding:2px;width:auto;height:auto;font-size:14px}
+.skg img{width:100%;height:100%;object-fit:contain;display:block}
+.skg .skc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px dashed var(--line)}
+.skg .skc small{font-size:11px;opacity:.75;line-height:1.1}
+.skg .skm{aspect-ratio:auto;padding:10px;border:1px solid var(--line)}
+.skg .skx{position:absolute;top:2px;right:2px;background:#E5484D;color:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;font-size:12px}
+.stp{display:flex;gap:6px;padding:6px 8px;overflow-x:auto;border-top:1px solid var(--line)}
+.stp button{flex:none;width:44px;height:44px;border-radius:12px;font-size:22px;border:2px solid transparent;padding:3px}
+.stp button.on{border-color:var(--me)}
+.stp img{width:100%;height:100%;object-fit:contain}
 .gplay{position:absolute;right:6px;bottom:6px;font-size:12px;background:rgba(0,0,0,.55);color:#fff;border-radius:8px;padding:2px 6px}
 dialog::backdrop{background:rgba(10,15,35,.5)}
 dialog h2{margin:0 0 12px;font-size:20px}
@@ -531,6 +550,8 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
   </form>
 </dialog>
 
+<input type="file" id="stkf" accept="image/*" hidden>
+
 <dialog id="mi" class="gpage">
   <div class="gtop"><button type="button" id="mix" class="icon-btn" aria-label="Retour">←</button><b>Infos du message</b></div>
   <div class="gbody"><div class="gp" id="mibody"></div></div>
@@ -841,7 +862,7 @@ function dayLabel(t){
   if(d.toDateString()===y.toDateString())return"Hier";
   return d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:d.getFullYear()===n.getFullYear()?undefined:"numeric"});
 }
-function snippet(m){return m.file_path?"📄 "+(m.file_name||"Fichier"):m.video_path?"🎥 Vidéo":m.image_path?"📷 Photo":m.audio_path?"🎤 Message vocal":String(m.body||"")}
+function snippet(m){return m.sticker_path?"🖼 Sticker":m.file_path?"📄 "+(m.file_name||"Fichier"):m.video_path?"🎥 Vidéo":m.image_path?"📷 Photo":m.audio_path?"🎤 Message vocal":String(m.body||"")}
 function quoteHtml(m){
   if(!m.reply_to)return m.status_quote?'<span class="q"><b>📰 Réponse à un statut</b><span>'+esc(m.status_quote)+'</span></span>':"";
   var o=findMsg(m.reply_to);
@@ -867,9 +888,9 @@ function renderChat(){
     if(dl!==lastDay){h+='<div class="day">'+esc(dl)+'</div>';lastDay=dl;lastSender=null}
     if(m.id===sepId){h+='<div class="newsep">'+c.divN+(c.divN>1?" messages non lus":" message non lu")+'</div>';lastSender=null}
     var mine=m.sender_id==me.id,first=m.sender_id!==lastSender;lastSender=m.sender_id;
-    h+='<div class="b'+(mine?' me':'')+(first?' first':'')+(m.image_path&&!m.body&&!m.reply_to?' img':'')+'" data-id="'+m.id+'">'
+    h+='<div class="b'+(mine?' me':'')+(first?' first':'')+(m.image_path&&!m.body&&!m.reply_to?' img':'')+(m.sticker_path?' stk':'')+'" data-id="'+m.id+'">'
       +(c.group&&!mine&&first?'<span class="who" style="color:'+COLORS[hash(names[m.sender_id]||"?")%COLORS.length]+'">'+esc(names[m.sender_id]||"Compte supprimé")+'</span>':'')
-      +quoteHtml(m)+photoHtml(m)+voiceHtml(m)+fileHtml(m)+esc(m.body)+'<time>'+(m.edited_at?'modifié · ':'')+hm(m.created_at)+(mine?tickHtml(c,m):'')+'</time></div>';
+      +quoteHtml(m)+stickerHtml(m)+photoHtml(m)+voiceHtml(m)+fileHtml(m)+esc(m.body)+'<time>'+(m.edited_at?'modifié · ':'')+hm(m.created_at)+(mine?tickHtml(c,m):'')+'</time></div>';
   });
   h+='</div>';
   if(meBanned)h+='<div class="bar"><span style="color:#D6336C;font-size:14px">Ton compte est suspendu : tu ne peux plus envoyer de messages.</span></div>';
@@ -1821,19 +1842,135 @@ async function downloadFile(path,name){
   document.body.appendChild(a);a.click();a.remove();
 }
 var EMO="😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😛 😜 🤪 🤗 🤔 😐 😶 🙄 😏 😴 😌 😔 😷 🤒 🤕 🥵 🥶 😎 🤓 😕 😟 🙁 😮 😲 😳 🥺 😢 😭 😱 😞 😓 😩 😫 🥱 😤 😡 😠 💀 💩 🤡 👻 🙏 👍 👎 👌 ✌️ 🤞 🤟 👏 🙌 💪 👋 🤝 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💕 💞 💓 💗 💖 🔥 ✨ ⭐ 🌟 🎉 🎊 🎁 🎂 🍕 🍔 🍟 ☕ 🍺 ⚽ 🏀 🎵 🎶 📷 📞 💬 ✅ ❌ ⚠️ ❓ ❗".split(" ");
+/* ---- Stickers ---- */
+var STK={tab:"e",pack:"r",mine:null,manage:false};
+var STK_FACTYOS=[["🙏","Merci","#7B2FF7"],["👍","Bravo","#1FA971"],["😂","Mdr","#F5A524"],["😍","J’adore","#E0457B"],["🎉","Félicitations","#7B2FF7"],["💪","Courage","#E5484D"],["🤝","D’accord","#0E8AA6"],["🔥","Top","#E5484D"],["😭","Triste","#3E63DD"],["😴","Bonne nuit","#3E63DD"],["☀️","Bonjour","#F5A524"],["🥳","On fête","#E0457B"],["🤔","Hmm","#6E56CF"],["😎","Cool","#0E8AA6"],["😡","Colère","#E5484D"],["🙌","Alléluia","#7B2FF7"],["👏","Bravo","#1FA971"],["😱","Oh non","#F76B15"],["🥰","Bisous","#E0457B"],["🤗","Câlin","#F5A524"],["💯","Parfait","#1FA971"],["🎂","Joyeux anniversaire","#E0457B"],["✅","C’est fait","#1FA971"],["👋","Salut","#0E8AA6"],["🌹","Pour toi","#E0457B"],["😅","Ouf","#F5A524"],["🤣","Trop drôle","#F5A524"],["😘","Gros bisous","#E0457B"],["😢","Pardon","#3E63DD"],["🤲","Prions","#7B2FF7"],["🥺","S’il te plaît","#6E56CF"],["🙏🏽","Amen","#7B2FF7"]].map(function(x){return "v:"+x[0]+"|"+x[1]+"|"+x[2]});
+function stkEsc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function stkVirtual(p){
+  var m=/^v:([^<>&"|]{1,16})\|([^<>&"|]{1,24})\|(#[0-9A-Fa-f]{6})$/.exec(p||"");if(!m)return "";
+  var fs=m[2].length>16?20:m[2].length>11?24:30;
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect x="6" y="6" width="228" height="228" rx="46" fill="#fff"/><rect x="15" y="15" width="210" height="210" rx="38" fill="'+m[3]+'" fill-opacity=".14"/><text x="120" y="128" font-size="108" text-anchor="middle">'+stkEsc(m[1])+'</text><text x="120" y="204" font-size="'+fs+'" font-weight="800" font-family="Arial,Helvetica,sans-serif" text-anchor="middle" fill="'+m[3]+'" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke">'+stkEsc(m[2])+'</text></svg>';
+  return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+}
+function stkUrl(p){
+  if(!p)return "";
+  if(p.indexOf("v:")===0)return stkVirtual(p);
+  var m=/^u\/([0-9a-f-]{36})\/([A-Za-z0-9._-]{1,80})$/.exec(p);
+  return m?SB_URL+"/storage/v1/object/public/stickers/"+m[1]+"/"+m[2]:"";
+}
+function stickerHtml(m){
+  if(!m.sticker_path)return "";
+  var u=stkUrl(m.sticker_path);
+  return u?'<img class="stki" src="'+u+'" alt="Sticker" loading="lazy">':'<span class="mute">🖼 Sticker non pris en charge</span>';
+}
+function stkRecents(){try{return JSON.parse(localStorage.getItem("facttos_stk_recent")||"[]")}catch(e){return[]}}
+function stkPushRecent(p){var l=stkRecents().filter(function(x){return x!==p});l.unshift(p);try{localStorage.setItem("facttos_stk_recent",JSON.stringify(l.slice(0,24)))}catch(e){}}
+async function stkLoadMine(){
+  var r=await sb.from("user_stickers").select("id,path").order("created_at",{ascending:false}).limit(200);
+  STK.mine=r.error?[]:(r.data||[]);
+  if($("emp")&&STK.tab==="s"&&STK.pack==="m")stkGrid();
+}
+function stkTile(p,id){
+  var u=stkUrl(p);if(!u)return "";
+  return '<button type="button" data-s="'+esc(p)+'"'+(id?' data-id="'+id+'"':'')+'><img src="'+u+'" alt="" loading="lazy">'+(STK.manage&&id?'<span class="skx">✕</span>':'')+'</button>';
+}
+function stkGrid(){
+  var g=$("skg");if(!g)return;
+  var h="",create='<button type="button" data-create="1" class="skc"><span style="font-size:26px">＋</span><small>Créer un sticker</small></button>';
+  if(STK.pack==="r"){
+    h=create+stkRecents().map(function(p){return stkTile(p)}).join("");
+  }else if(STK.pack==="m"){
+    if(STK.mine===null){h='<p class="mute" style="grid-column:1/-1;padding:8px">Chargement…</p>';stkLoadMine()}
+    else h=create+STK.mine.map(function(x){return stkTile(x.path,x.id)}).join("")
+      +(STK.mine.length?'<button type="button" data-manage="1" class="skm" style="grid-column:1/-1">'+(STK.manage?"Terminer":"Gérer mes stickers")+'</button>':'');
+  }else{
+    h=STK_FACTYOS.map(function(p){return stkTile(p)}).join("");
+  }
+  g.innerHTML=h;
+}
+function stkRender(tab){
+  var p=$("emp");if(!p)return;STK.tab=tab;
+  var h='<div class="emt"><button type="button" data-t="e" class="'+(tab==="e"?"on":"")+'">😀 Emojis</button><button type="button" data-t="s" class="'+(tab==="s"?"on":"")+'">🖼 Stickers</button></div>';
+  if(tab==="e")h+='<div class="emb em">'+EMO.map(function(e){return '<button type="button" data-e="'+e+'">'+e+'</button>'}).join("")+'</div>';
+  else h+='<div class="skg" id="skg"></div><div class="stp" id="stp"><button type="button" data-p="r" class="'+(STK.pack==="r"?"on":"")+'" aria-label="Récents">🕒</button><button type="button" data-p="m" class="'+(STK.pack==="m"?"on":"")+'" aria-label="Mes stickers">👤</button><button type="button" data-p="f" class="'+(STK.pack==="f"?"on":"")+'" aria-label="Stickers FACTYOS"><img src="'+stkUrl(STK_FACTYOS[0])+'" alt=""></button></div>';
+  p.innerHTML=h;
+  if(tab==="s")stkGrid();
+}
+async function sendSticker(c,p){
+  if(offlineMode){alert("Les stickers ne sont pas disponibles hors connexion.");return}
+  var row={conversation_id:c.id,body:"",sticker_path:p};
+  if(replyTo&&replyTo.conversation_id===c.id&&String(replyTo.id).indexOf("tmp-")!==0)row.reply_to=replyTo.id;
+  var r=await sb.from("messages").insert(row).select().single();
+  if(r.error){
+    if(isNetErr(r.error)){enterOffline();alert("Sticker non envoyé : connexion perdue.");return}
+    alert(/sticker_path|messages_sticker_check/.test(r.error.message)?"Les stickers ne sont pas encore activés sur le serveur.":"Sticker non envoyé : "+r.error.message);return;
+  }
+  replyTo=null;forceBottom=true;stkPushRecent(p);add(r.data);
+  var pn=$("emp");if(pn)pn.remove();
+}
+function stkRound(x,a,b,w,h,r){
+  x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();
+}
+function stkMake(file){
+  return new Promise(function(res,rej){
+    var img=new Image(),url=URL.createObjectURL(file);
+    img.onload=function(){
+      var S=512,c=document.createElement("canvas");c.width=c.height=S;var x=c.getContext("2d");
+      var side=Math.min(img.width,img.height),sx=(img.width-side)/2,sy=(img.height-side)/2,pad=12;
+      stkRound(x,0,0,S,S,76);x.fillStyle="#fff";x.fill();
+      x.save();stkRound(x,pad,pad,S-2*pad,S-2*pad,64);x.clip();
+      x.drawImage(img,sx,sy,side,side,pad,pad,S-2*pad,S-2*pad);x.restore();
+      c.toBlob(function(b){URL.revokeObjectURL(url);b?res(b):rej(new Error("conversion impossible"))},"image/webp",.88);
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);rej(new Error("image illisible"))};
+    img.src=url;
+  });
+}
+async function stkCreate(file){
+  try{
+    var b=await stkMake(file),ext=b.type==="image/png"?"png":"webp";
+    var name=Date.now().toString(36)+Math.random().toString(36).slice(2,6)+"."+ext;
+    var u=await sb.storage.from("stickers").upload(me.id+"/"+name,b,{contentType:b.type||"image/webp"});
+    if(u.error)throw u.error;
+    var r=await sb.from("user_stickers").insert({path:"u/"+me.id+"/"+name});
+    if(r.error)throw r.error;
+    STK.mine=null;STK.pack="m";STK.tab="s";
+    if(!$("emp"))toggleEmoji();else stkRender("s");
+  }catch(e){
+    alert(/Bucket not found|stickers/i.test(e.message||"")&&/not found/i.test(e.message||"")?"Les stickers ne sont pas encore activés sur le serveur.":"Sticker non créé : "+(e.message||e));
+  }
+}
 function toggleEmoji(){
   var p=$("emp");if(p){p.remove();return}
   var bar=$("bar");if(!bar)return;
-  p=document.createElement("div");p.id="emp";p.className="emp";
-  p.innerHTML=EMO.map(function(e){return '<button type="button" data-e="'+e+'">'+e+'</button>'}).join("");
+  p=document.createElement("div");p.id="emp";p.className="emp emx";
   bar.parentNode.insertBefore(p,bar);
-  p.onclick=function(ev){
-    var b=ev.target.closest("button[data-e]");if(!b)return;
-    var t=$("txt"),s=t.selectionStart==null?t.value.length:t.selectionStart,e2=t.selectionEnd==null?s:t.selectionEnd,em=b.dataset.e;
-    t.value=t.value.slice(0,s)+em+t.value.slice(e2);
-    var pos=s+em.length;t.setSelectionRange(pos,pos);syncSend();sendTyping();
+  stkRender(STK.tab);
+  p.onclick=async function(ev){
+    var t=ev.target;
+    var tb=t.closest(".emt button[data-t]");if(tb){stkRender(tb.dataset.t);return}
+    var pk=t.closest("#stp button[data-p]");if(pk){STK.pack=pk.dataset.p;STK.manage=false;stkRender("s");return}
+    if(t.closest("[data-create]")){$("stkf").click();return}
+    if(t.closest("[data-manage]")){STK.manage=!STK.manage;stkGrid();return}
+    var sb2=t.closest("button[data-s]");
+    if(sb2){
+      var c=convs.filter(function(x){return x.id===cur})[0];if(!c)return;
+      if(STK.manage&&sb2.dataset.id){
+        if(!confirm("Supprimer ce sticker de ta collection ?"))return;
+        var d=await sb.from("user_stickers").delete().eq("id",sb2.dataset.id);
+        if(d.error){alert(d.error.message);return}
+        STK.mine=null;stkGrid();return;
+      }
+      sendSticker(c,sb2.dataset.s);return;
+    }
+    var b=t.closest("button[data-e]");if(!b)return;
+    var tx=$("txt"),s=tx.selectionStart==null?tx.value.length:tx.selectionStart,e2=tx.selectionEnd==null?s:tx.selectionEnd,em=b.dataset.e;
+    tx.value=tx.value.slice(0,s)+em+tx.value.slice(e2);
+    var pos=s+em.length;tx.setSelectionRange(pos,pos);syncSend();sendTyping();
   };
 }
+$("stkf").onchange=function(){var f=this.files[0];this.value="";if(f)stkCreate(f)};
+
 function closeChat(){
   cancelRec();stopVoice();cur=null;replyTo=null;leaveTyping();
   convs.forEach(function(x){x.divN=0});
@@ -3184,7 +3321,7 @@ function reportGroup(c){
 async function exportChat(c){
   var all=[],from=0,PAGE=1000;
   while(all.length<20000){
-    var r=await sb.from("messages").select("created_at,sender_id,body,image_path,video_path,audio_path,file_name").eq("conversation_id",c.id).order("created_at",{ascending:true}).range(from,from+PAGE-1);
+    var r=await sb.from("messages").select("created_at,sender_id,body,image_path,video_path,audio_path,file_name,sticker_path").eq("conversation_id",c.id).order("created_at",{ascending:true}).range(from,from+PAGE-1);
     if(r.error){alert("Export impossible : "+r.error.message);return}
     var d=r.data||[];all=all.concat(d);
     if(d.length<PAGE)break;
@@ -3196,7 +3333,8 @@ async function exportChat(c){
     var ds=new Date(m.created_at).toLocaleDateString("fr-FR")+" "+hm(m.created_at);
     var who=m.sender_id===me.id?"Moi":(names[m.sender_id]||"Compte supprimé");
     var t=String(m.body||"");
-    if(m.video_path)t="🎥 Vidéo"+(t?" "+t:"");
+    if(m.sticker_path)t="🖼 Sticker";
+    else if(m.video_path)t="🎥 Vidéo"+(t?" "+t:"");
     else if(m.image_path)t="📷 Photo"+(t?" "+t:"");
     else if(m.audio_path)t="🎤 Message vocal";
     else if(m.file_name)t="📎 "+m.file_name;
@@ -3448,7 +3586,7 @@ function fmtWhen(t){
 }
 function miBubble(m){
   var t=String(m.body||"");
-  var lab=m.video_path?"🎥 Vidéo"+(t?" · "+t:""):m.image_path?"📷 Photo"+(t?" · "+t:""):m.audio_path?"🎤 Message vocal · "+fmtT(m.audio_secs||0):m.file_path?"📎 "+(m.file_name||"Fichier"):t;
+  var lab=m.sticker_path?"🖼 Sticker":m.video_path?"🎥 Vidéo"+(t?" · "+t:""):m.image_path?"📷 Photo"+(t?" · "+t:""):m.audio_path?"🎤 Message vocal · "+fmtT(m.audio_secs||0):m.file_path?"📎 "+(m.file_name||"Fichier"):t;
   return '<div style="background:rgba(123,47,247,.22);border-radius:16px;padding:12px 14px;margin:14px 0 6px;white-space:pre-wrap;overflow-wrap:anywhere"><div style="font-size:13px;opacity:.75;margin-bottom:4px">Vous</div>'+esc(lab)+'<div style="text-align:right;font-size:12px;opacity:.7;margin-top:6px">'+hm(m.created_at)+' ✓</div></div>';
 }
 function miSection(title,rows,key,blue){
