@@ -6196,6 +6196,37 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 })();
 </script>
 <!-- ===== Fin des mentions @ ===== -->
+<!-- ===== Bouton Amis dans l'en-tête, à côté de Formation : ajout autonome ===== -->
+<style>
+#fxamis{position:relative}
+#fxamis .fxab{position:absolute;top:-4px;right:-4px;min-width:18px;padding:1px 5px;border-radius:10px;background:var(--badge,#E5484D);color:#fff;font-size:11px;font-weight:800;line-height:1.3;text-align:center;pointer-events:none}
+</style>
+<script>
+(function(){
+  function build(){
+    var menu=document.getElementById("menu");
+    if(!menu||!menu.parentNode||document.getElementById("fxamis"))return;
+    var b=document.createElement("button");
+    b.type="button";b.className="icon-btn";b.id="fxamis";
+    b.setAttribute("aria-label","Amis");b.title="Amis";
+    b.appendChild(document.createTextNode("\uD83E\uDD1D"));
+    var dot=document.createElement("b");dot.className="fxab";dot.hidden=true;
+    b.appendChild(dot);
+    menu.parentNode.insertBefore(b,menu);
+    /* même action que « Amis » dans le menu (onglet Amis de l'application) */
+    b.addEventListener("click",function(){
+      var t=document.getElementById("frb");
+      if(t)t.click();
+    });
+    /* même compteur de demandes d'amis que l'application */
+    var src=document.getElementById("tbf");
+    function sync(){dot.hidden=!src||src.hidden||!src.textContent;dot.textContent=src?src.textContent:""}
+    if(src){new MutationObserver(sync).observe(src,{attributes:true,childList:true,characterData:true,subtree:true});sync()}
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
+})();
+</script>
+<!-- ===== Fin du bouton Amis ===== -->
 <script src="push.js"></script>
 </body>
 </html>
