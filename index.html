@@ -122,6 +122,11 @@ dialog.gpage[open]{display:flex;flex-direction:column}
 .skg .skm{aspect-ratio:auto;padding:10px;border:1px solid var(--line)}
 .skg .skx{position:absolute;top:2px;right:2px;background:#E5484D;color:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;font-size:12px}
 .swr{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chp{padding:6px 11px;border:1px solid var(--line);border-radius:14px;font-size:13px}
+.chp.on{border-color:var(--me);background:rgba(123,47,247,.18)}
+.skg .stkt{width:100%;height:100%;object-fit:contain;display:block;border-radius:10px}
+#skmedia .stki{display:block;margin:0 auto;width:min(62vw,240px);height:auto;border-radius:16px}
+video.stki{background:#fff}
 .sw{width:30px;height:30px;border-radius:50%;border:3px solid transparent;padding:0}
 .sw.on{border-color:var(--ink)}
 .stp{display:flex;gap:6px;padding:6px 8px;overflow-x:auto;border-top:1px solid var(--line)}
@@ -556,7 +561,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
 <dialog id="sk" class="sheet">
   <div style="padding:4px 10px 0"><button type="button" id="skx" aria-label="Fermer" style="display:inline-block;width:auto;padding:8px 12px;font-size:20px">✕</button></div>
   <div style="text-align:center;padding:0 20px 12px">
-    <img id="skimg" alt="" style="width:min(62vw,240px);height:auto;border-radius:16px">
+    <div id="skmedia"></div>
     <p class="mute" id="skinfo" style="margin:8px 0 0"></p>
   </div>
   <div id="skrows" style="border-top:1px solid var(--line)"></div>
@@ -574,6 +579,8 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
 </dialog>
 
 <input type="file" id="stkf" accept="image/*" hidden>
+<input type="file" id="stka" accept="video/*,image/gif,image/webp" hidden>
+<div id="stkbusy" hidden style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;right:10px;z-index:99999;background:#2B1250;color:#fff;padding:12px 14px;border-radius:14px;text-align:center;font-size:14px"></div>
 
 <dialog id="mi" class="gpage">
   <div class="gtop"><button type="button" id="mix" class="icon-btn" aria-label="Retour">←</button><b>Infos du message</b></div>
@@ -932,7 +939,7 @@ function renderChat(){
     var el=e.target.closest(".b");if(!el)return;
     var m=findMsg(el.dataset.id);if(!m)return;
     if(e.target.closest("img.ph,.vwrap")){openViewer(m);return}
-    if(e.target.closest("img.stki")){openStickerSheet(m);return}
+    if(e.target.closest(".stki")){openStickerSheet(m);return}
     openActions(m);
   };
   var tx=0,ty=0,tel=null;
@@ -1869,12 +1876,21 @@ var EMO="😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 �
 /* ---- Stickers ---- */
 var STK={tab:"e",pack:"r",all:null,manage:false,noKind:false};
 var STK_COLORS=["#7B2FF7","#1FA971","#F5A524","#E0457B","#E5484D","#0E8AA6","#3E63DD","#111111"];
-var STK_FACTYOS=[["🙏","Merci","#7B2FF7"],["👍","Bravo","#1FA971"],["😂","Mdr","#F5A524"],["😍","J’adore","#E0457B"],["🎉","Félicitations","#7B2FF7"],["💪","Courage","#E5484D"],["🤝","D’accord","#0E8AA6"],["🔥","Top","#E5484D"],["😭","Triste","#3E63DD"],["😴","Bonne nuit","#3E63DD"],["☀️","Bonjour","#F5A524"],["🥳","On fête","#E0457B"],["🤔","Hmm","#6E56CF"],["😎","Cool","#0E8AA6"],["😡","Colère","#E5484D"],["🙌","Alléluia","#7B2FF7"],["👏","Bravo","#1FA971"],["😱","Oh non","#F76B15"],["🥰","Bisous","#E0457B"],["🤗","Câlin","#F5A524"],["💯","Parfait","#1FA971"],["🎂","Joyeux anniversaire","#E0457B"],["✅","C’est fait","#1FA971"],["👋","Salut","#0E8AA6"],["🌹","Pour toi","#E0457B"],["😅","Ouf","#F5A524"],["🤣","Trop drôle","#F5A524"],["😘","Gros bisous","#E0457B"],["😢","Pardon","#3E63DD"],["🤲","Prions","#7B2FF7"],["🥺","S’il te plaît","#6E56CF"],["🙏🏽","Amen","#7B2FF7"]].map(function(x){return "v:"+x[0]+"|"+x[1]+"|"+x[2]});
+var STK_FACTYOS=[["🙏","Merci","#7B2FF7","pulse"],["👍","Bravo","#1FA971","bounce"],["😂","Mdr","#F5A524","shake"],["😍","J’adore","#E0457B","love"],["🎉","Félicitations","#7B2FF7","party"],["💪","Courage","#E5484D","pulse"],["🤝","D’accord","#0E8AA6","bounce"],["🔥","Top","#E5484D","pulse"],["😭","Triste","#3E63DD","shake"],["😴","Bonne nuit","#3E63DD","float"],["☀️","Bonjour","#F5A524","spin"],["🥳","On fête","#E0457B","party"],["🤔","Hmm","#6E56CF","swing"],["😎","Cool","#0E8AA6","bounce"],["😡","Colère","#E5484D","shake"],["🙌","Alléluia","#7B2FF7","bounce"],["👏","Bravo","#1FA971","pulse"],["😱","Oh non","#F76B15","shake"],["🥰","Bisous","#E0457B","love"],["🤗","Câlin","#F5A524","swing"],["💯","Parfait","#1FA971","pulse"],["🎂","Joyeux anniversaire","#E0457B","party"],["✅","C’est fait","#1FA971","bounce"],["👋","Salut","#0E8AA6","wave"],["🌹","Pour toi","#E0457B","float"],["😅","Ouf","#F5A524","swing"],["🤣","Trop drôle","#F5A524","shake"],["😘","Gros bisous","#E0457B","love"],["😢","Pardon","#3E63DD","float"],["🤲","Prions","#7B2FF7","float"],["🥺","S’il te plaît","#6E56CF","pulse"],["🙏🏽","Amen","#7B2FF7","float"]].map(function(x){return "v:"+x.join("|")});
+var STK_ANIM_LABELS=[["","Aucune"],["bounce","Rebond"],["shake","Secousse"],["pulse","Pulsation"],["swing","Balancement"],["float","Flottement"],["spin","Rotation"],["wave","Salut"],["love","Cœurs"],["party","Fête"]];
+var STK_ANIMS={bounce:["translate","0 0;0 -18;0 0;0 -9;0 0","1.1s","0;.3;.55;.75;1"],shake:["rotate","0;-12;12;-10;10;0","0.9s",""],pulse:["scale","1;1.2;1","0.9s",""],swing:["rotate","-14;14;-14","1.4s",""],float:["translate","0 -8;0 8;0 -8","2.2s",""],spin:["rotate","0;360","2.4s",""],wave:["rotate","0 -30 40;-25 -30 40;15 -30 40;-25 -30 40;0 -30 40","1.2s",""]};
 function stkEsc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function stkExtras(a){
+  if(a==="love")return [[40,"❤️",0],[120,"💕",.7],[196,"❤️",1.4]].map(function(h){return '<text x="'+h[0]+'" y="150" font-size="26" text-anchor="middle" opacity="0">'+h[1]+'<animate attributeName="y" values="170;50" dur="2.1s" begin="'+h[2]+'s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="2.1s" begin="'+h[2]+'s" repeatCount="indefinite"/></text>'}).join("");
+  if(a==="party")return [[38,60,"✨",0],[200,70,"🎊",.5],[50,150,"🎉",1],[196,150,"✨",1.5]].map(function(q){return '<text x="'+q[0]+'" y="'+q[1]+'" font-size="28" text-anchor="middle" opacity="0">'+q[2]+'<animate attributeName="opacity" values="0;1;0" dur="1.8s" begin="'+q[3]+'s" repeatCount="indefinite"/></text>'}).join("");
+  return "";
+}
 function stkVirtual(p){
-  var m=/^v:([^<>&"|]{1,16})\|([^<>&"|]{1,24})\|(#[0-9A-Fa-f]{6})$/.exec(p||"");if(!m)return "";
+  var m=/^v:([^<>&"|]{1,16})\|([^<>&"|]{1,24})\|(#[0-9A-Fa-f]{6})(?:\|(bounce|shake|pulse|swing|float|spin|love|party|wave))?$/.exec(p||"");if(!m)return "";
+  var a=m[4]||"",def=STK_ANIMS[a==="love"?"pulse":a==="party"?"bounce":a];
   var fs=m[2].length>16?20:m[2].length>11?24:30;
-  var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect x="6" y="6" width="228" height="228" rx="46" fill="#fff"/><rect x="15" y="15" width="210" height="210" rx="38" fill="'+m[3]+'" fill-opacity=".14"/><text x="120" y="128" font-size="108" text-anchor="middle">'+stkEsc(m[1])+'</text><text x="120" y="204" font-size="'+fs+'" font-weight="800" font-family="Arial,Helvetica,sans-serif" text-anchor="middle" fill="'+m[3]+'" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke">'+stkEsc(m[2])+'</text></svg>';
+  var anim=def?'<animateTransform attributeName="transform" type="'+def[0]+'" values="'+def[1]+'" dur="'+def[2]+'"'+(def[3]?' keyTimes="'+def[3]+'"':'')+' repeatCount="indefinite"/>':'';
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect x="6" y="6" width="228" height="228" rx="46" fill="#fff"/><rect x="15" y="15" width="210" height="210" rx="38" fill="'+m[3]+'" fill-opacity=".14"/><g transform="translate(120 100)"><g>'+anim+'<text x="0" y="28" font-size="108" text-anchor="middle">'+stkEsc(m[1])+'</text></g></g>'+stkExtras(a)+'<text x="120" y="204" font-size="'+fs+'" font-weight="800" font-family="Arial,Helvetica,sans-serif" text-anchor="middle" fill="'+m[3]+'" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke">'+stkEsc(m[2])+'</text></svg>';
   return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
 }
 function stkUrl(p){
@@ -1883,10 +1899,17 @@ function stkUrl(p){
   var m=/^u\/([0-9a-f-]{36})\/([A-Za-z0-9._-]{1,80})$/.exec(p);
   return m?SB_URL+"/storage/v1/object/public/stickers/"+m[1]+"/"+m[2]:"";
 }
+function stkIsVideo(p){return /\.(webm|mp4)$/i.test(p||"")}
+function stkIsAnim(p){return /(^|\/)a-[^\/]*$/.test(p||"")||/\.(webm|mp4|gif)$/i.test(p||"")||(p||"").indexOf("|")>0&&/\|(bounce|shake|pulse|swing|float|spin|love|party|wave)$/.test(p)}
+function stkMedia(p,cls,grid){
+  var u=stkUrl(p);if(!u)return "";
+  if(stkIsVideo(p))return '<video class="'+cls+'" src="'+u+'" autoplay loop muted playsinline preload="'+(grid?"metadata":"auto")+'" disablepictureinpicture></video>';
+  return '<img class="'+cls+'" src="'+u+'" alt="Sticker" loading="lazy">';
+}
 function stickerHtml(m){
   if(!m.sticker_path)return "";
-  var u=stkUrl(m.sticker_path);
-  return u?'<img class="stki" src="'+u+'" alt="Sticker" loading="lazy">':'<span class="mute">🖼 Sticker non pris en charge</span>';
+  var h=stkMedia(m.sticker_path,"stki");
+  return h||'<span class="mute">🖼 Sticker non pris en charge</span>';
 }
 function stkRecents(){try{return JSON.parse(localStorage.getItem("facttos_stk_recent")||"[]")}catch(e){return[]}}
 function stkPushRecent(p){var l=stkRecents().filter(function(x){return x!==p});l.unshift(p);try{localStorage.setItem("facttos_stk_recent",JSON.stringify(l.slice(0,24)))}catch(e){}}
@@ -1902,8 +1925,8 @@ async function stkLoadAll(){
   if($("emp")&&STK.tab==="s"&&(STK.pack==="m"||STK.pack==="s"))stkGrid();
 }
 function stkTile(p,id){
-  var u=stkUrl(p);if(!u)return "";
-  return '<button type="button" data-s="'+esc(p)+'"'+(id?' data-id="'+id+'"':'')+'><img src="'+u+'" alt="" loading="lazy">'+(STK.manage&&id?'<span class="skx">✕</span>':'')+'</button>';
+  var md=stkMedia(p,"stkt",true);if(!md)return "";
+  return '<button type="button" data-s="'+esc(p)+'"'+(id?' data-id="'+id+'"':'')+'>'+md+(STK.manage&&id?'<span class="skx">✕</span>':'')+'</button>';
 }
 function stkGrid(){
   var g=$("skg");if(!g)return;
@@ -1965,9 +1988,10 @@ function stkMake(file){
     img.src=url;
   });
 }
-function stkNewName(b){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)+"."+(b.type==="image/png"?"png":"webp")}
-async function stkUpload(b){
-  var name=stkNewName(b);
+var STK_EXT={"image/png":"png","image/webp":"webp","image/gif":"gif","video/webm":"webm","video/mp4":"mp4"};
+function stkNewName(b,pre){return (pre||"")+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+"."+(STK_EXT[b.type]||"webp")}
+async function stkUpload(b,pre){
+  var name=stkNewName(b,pre);
   var u=await sb.storage.from("stickers").upload(me.id+"/"+name,b,{contentType:b.type||"image/webp"});
   if(u.error)throw u.error;
   return "u/"+me.id+"/"+name;
@@ -1979,6 +2003,8 @@ async function stkSaveMine(path){
 }
 function stkErr(e){
   var m=String(e&&e.message||e||"");
+  if(/mime type|not supported|invalid mime/i.test(m))return "Ce format n’est pas encore accepté par le serveur. Lance la dernière requête SQL des stickers.";
+  if(/exceeded the maximum|too large|payload/i.test(m))return "Sticker trop lourd (1 Mo maximum).";
   return /bucket not found|user_stickers|relation .* does not exist/i.test(m)?"Les stickers ne sont pas encore activés sur le serveur.":"Sticker non enregistré : "+m;
 }
 async function stkCreate(file){
@@ -1989,16 +2015,65 @@ async function stkCreate(file){
     if(!$("emp"))toggleEmoji();else stkRender("s");
   }catch(e){alert(stkErr(e))}
 }
+function stkBusy(on,t){var b=$("stkbusy");if(!b)return;b.hidden=!on;b.textContent=t||""}
+function stkMakeAnim(file){
+  return new Promise(function(res,rej){
+    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){rej(new Error("Ton navigateur ne peut pas créer de sticker animé à partir d’une vidéo. Utilise un GIF."));return}
+    var mt=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm","video/mp4"].filter(function(t){return MediaRecorder.isTypeSupported(t)})[0];
+    if(!mt){rej(new Error("Format vidéo non pris en charge par ton navigateur."));return}
+    var v=document.createElement("video"),url=URL.createObjectURL(file);
+    v.muted=true;v.playsInline=true;v.src=url;
+    v.onerror=function(){URL.revokeObjectURL(url);rej(new Error("Vidéo illisible"))};
+    v.onloadedmetadata=function(){
+      var S=384,c=document.createElement("canvas");c.width=c.height=S;var x=c.getContext("2d");
+      var side=Math.min(v.videoWidth,v.videoHeight),sx=(v.videoWidth-side)/2,sy=(v.videoHeight-side)/2,pad=10;
+      var dur=Math.min(3,v.duration||3),chunks=[];
+      var rec=new MediaRecorder(c.captureStream(15),{mimeType:mt,videoBitsPerSecond:700000});
+      rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+      rec.onstop=function(){
+        URL.revokeObjectURL(url);
+        var b=new Blob(chunks,{type:mt.split(";")[0]});
+        if(b.size>1048576)rej(new Error("Sticker trop lourd (1 Mo maximum). Choisis une vidéo plus courte."));else res(b);
+      };
+      function draw(){
+        x.clearRect(0,0,S,S);stkRound(x,0,0,S,S,58);x.fillStyle="#fff";x.fill();
+        x.save();stkRound(x,pad,pad,S-2*pad,S-2*pad,48);x.clip();
+        x.drawImage(v,sx,sy,side,side,pad,pad,S-2*pad,S-2*pad);x.restore();
+        if(v.currentTime>=dur||v.ended){rec.stop();v.pause();return}
+        requestAnimationFrame(draw);
+      }
+      v.currentTime=0;
+      v.play().then(function(){rec.start();draw()},function(e){URL.revokeObjectURL(url);rej(e)});
+    };
+  });
+}
+async function stkCreateAnim(file){
+  stkBusy(true,"Création du sticker animé…");
+  try{
+    var b;
+    if(/^video\//.test(file.type))b=await stkMakeAnim(file);
+    else if(/^image\/(gif|webp)$/.test(file.type)){
+      if(file.size>1048576)throw new Error("Fichier trop lourd (1 Mo maximum).");
+      b=file;
+    }else throw new Error("Choisis une vidéo, un GIF ou une image WebP.");
+    var path=await stkUpload(b,"a-");
+    await stkSaveMine(path);
+    STK.all=null;STK.pack="m";STK.tab="s";
+    if(!$("emp"))toggleEmoji();else stkRender("s");
+  }catch(e){alert(stkErr(e))}
+  finally{stkBusy(false)}
+}
 function stkChooser(){
   sheet([{h:"Créer un sticker"},
+    {t:"🎞️ Sticker animé (vidéo, GIF)",f:function(){$("stka").click()}},
     {t:"📷 À partir d’une photo",f:function(){$("stkf").click()}},
-    {t:"✍️ Texte et emoji",f:function(){openSE({})}}]);
+    {t:"✍️ Texte, emoji et animation",f:function(){openSE({})}}]);
 }
 /* -- écran d'un sticker reçu -- */
 var SK={path:"",m:null};
 function skInfo(m){
-  if(STK_FACTYOS.indexOf(m.sticker_path)>=0)return "Pack FACTYOS";
-  return "Envoyé par "+(m.sender_id===me.id?"toi":(names[m.sender_id]||"un membre"));
+  if(STK_FACTYOS.indexOf(m.sticker_path)>=0)return "Pack FACTYOS · animé";
+  return (stkIsAnim(m.sticker_path)?"Sticker animé · ":"")+"Envoyé par "+(m.sender_id===me.id?"toi":(names[m.sender_id]||"un membre"));
 }
 function skRows(){
   var p=SK.path,all=STK.all||[];
@@ -2013,7 +2088,7 @@ function skRows(){
 async function openStickerSheet(m){
   var u=stkUrl(m.sticker_path);if(!u)return;
   SK={path:m.sticker_path,m:m};
-  $("skimg").src=u;$("skinfo").textContent=skInfo(m);
+  $("skmedia").innerHTML=stkMedia(m.sticker_path,"stki");$("skinfo").textContent=skInfo(m);
   skRows();
   if(!$("sk").open)$("sk").showModal();
   if(STK.all===null){await stkLoadAll();if($("sk").open)skRows()}
@@ -2025,7 +2100,10 @@ $("sk").onclick=async function(e){
   if(a==="none")return;
   if(a==="more"){$("sk").close();openActions(m);return}
   if(a==="new"){$("sk").close();stkChooser();return}
-  if(a==="edit"){$("sk").close();openSE({path:p});return}
+  if(a==="edit"){
+    if(p.indexOf("v:")!==0&&stkIsAnim(p)){alert("Les stickers animés créés à partir d’une vidéo ou d’un GIF ne peuvent pas être modifiés.");return}
+    $("sk").close();openSE({path:p});return;
+  }
   if(a==="fav"&&STK.noKind){alert("Les favoris ne sont pas encore activés sur le serveur.");return}
   var kind=a==="fav"?"fav":"mine";
   var ex=stkList(kind).filter(function(x){return x.path===p})[0];
@@ -2034,18 +2112,19 @@ $("sk").onclick=async function(e){
   await stkLoadAll();skRows();
 };
 /* -- éditeur : sticker texte + emoji, ou texte sur un sticker-photo -- */
-var SE={mode:"v",path:"",col:STK_COLORS[0],img:null,val:""};
+var SE={mode:"v",path:"",col:STK_COLORS[0],img:null,val:"",anim:""};
 function openSE(o){
   var p=(o&&o.path)||"",isV=!p||p.indexOf("v:")===0;
-  SE={mode:isV?"v":"p",path:p,col:STK_COLORS[0],img:null,val:""};
+  SE={mode:isV?"v":"p",path:p,col:STK_COLORS[0],img:null,val:"",anim:""};
   var h="";
   if(isV){
-    var m=/^v:([^|]*)\|([^|]*)\|(#[0-9A-Fa-f]{6})$/.exec(p)||["","😊","Salut",STK_COLORS[0]];
-    SE.col=m[3];
+    var m=/^v:([^|]*)\|([^|]*)\|(#[0-9A-Fa-f]{6})(?:\|([a-z]+))?$/.exec(p)||["","😊","Salut",STK_COLORS[0],"bounce"];
+    SE.col=m[3];SE.anim=m[4]||"";
     h='<label class="mute">Emoji</label><input class="field" id="seem" maxlength="16" value="'+esc(m[1])+'" style="margin-bottom:8px"><label class="mute">Texte</label><input class="field" id="setx" maxlength="24" value="'+esc(m[2])+'">';
   }else{
     h='<label class="mute">Texte sur le sticker</label><input class="field" id="setx" maxlength="24" placeholder="Ton texte">';
   }
+  if(isV)h+='<label class="mute">Animation</label><div class="swr" id="seanim">'+STK_ANIM_LABELS.map(function(x){return '<button type="button" class="chp'+(x[0]===SE.anim?" on":"")+'" data-a="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>';
   h+='<div class="swr" id="sesw">'+STK_COLORS.map(function(c){return '<button type="button" class="sw'+(c===SE.col?" on":"")+'" data-c="'+c+'" style="background:'+c+'" aria-label="Couleur"></button>'}).join("")+'</div><p class="msg" id="seerr"></p>';
   $("sefields").innerHTML=h;
   $("setitle").textContent=p?"Modifier le sticker":"Créer un sticker";
@@ -2073,7 +2152,7 @@ function seDraw(){
 function sePreview(){
   var pv=$("sepv");if(!pv)return;
   if(SE.mode==="v"){
-    var d="v:"+$("seem").value.trim()+"|"+$("setx").value.trim()+"|"+SE.col,u=stkVirtual(d);
+    var d="v:"+$("seem").value.trim()+"|"+$("setx").value.trim()+"|"+SE.col+(SE.anim?"|"+SE.anim:""),u=stkVirtual(d);
     SE.val=u?d:"";if(u)pv.src=u;else pv.removeAttribute("src");
   }else if(SE.img){
     try{pv.src=seDraw().toDataURL("image/png")}catch(e){$("seerr").textContent="Ce sticker ne peut pas être modifié."}
@@ -2101,6 +2180,8 @@ async function seSave(send){
 }
 $("sefields").oninput=sePreview;
 $("sefields").onclick=function(e){
+  var ch=e.target.closest("button.chp");
+  if(ch){SE.anim=ch.dataset.a;[].forEach.call($("seanim").children,function(x){x.classList.toggle("on",x===ch)});sePreview();return}
   var b=e.target.closest("button.sw");if(!b)return;
   SE.col=b.dataset.c;
   [].forEach.call($("sesw").children,function(x){x.classList.toggle("on",x===b)});
@@ -2139,6 +2220,7 @@ function toggleEmoji(){
   };
 }
 $("stkf").onchange=function(){var f=this.files[0];this.value="";if(f)stkCreate(f)};
+$("stka").onchange=function(){var f=this.files[0];this.value="";if(f)stkCreateAnim(f)};
 
 function closeChat(){
   cancelRec();stopVoice();cur=null;replyTo=null;leaveTyping();
