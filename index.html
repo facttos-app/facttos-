@@ -6198,7 +6198,9 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 <!-- ===== Fin des mentions @ ===== -->
 <!-- ===== Bouton Amis dans l'en-tête, à côté de Formation : ajout autonome ===== -->
 <style>
-#fxamis{position:relative}
+#fxamis{position:relative;width:auto;height:36px;padding:0 10px;border-radius:18px;font-size:13px;font-weight:700;white-space:nowrap;flex:none}
+.tools{gap:6px}
+.logo{white-space:nowrap}
 #fxamis .fxab{position:absolute;top:-4px;right:-4px;min-width:18px;padding:1px 5px;border-radius:10px;background:var(--badge,#E5484D);color:#fff;font-size:11px;font-weight:800;line-height:1.3;text-align:center;pointer-events:none}
 </style>
 <script>
@@ -6209,7 +6211,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     var b=document.createElement("button");
     b.type="button";b.className="icon-btn";b.id="fxamis";
     b.setAttribute("aria-label","Amis");b.title="Amis";
-    b.appendChild(document.createTextNode("\uD83E\uDD1D"));
+    b.appendChild(document.createTextNode("Amis"));
     var dot=document.createElement("b");dot.className="fxab";dot.hidden=true;
     b.appendChild(dot);
     menu.parentNode.insertBefore(b,menu);
