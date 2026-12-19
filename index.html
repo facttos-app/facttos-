@@ -6237,6 +6237,107 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 })();
 </script>
 <!-- ===== Fin du bouton Amis ===== -->
+<!-- ===== Annonces FACTYOS : section dans Réglages + conversation officielle sans réponse ===== -->
+<style>
+#st{max-height:92vh;overflow-y:auto}
+#st .fxh{margin:16px 0 6px;font-size:16px;font-weight:700}
+#st .fxh:first-of-type{margin-top:8px}
+#st .fxcap{margin:10px 0 4px;font-size:13px;color:var(--mute,#7A6C93)}
+#st hr.fxsep{border:0;border-top:1px solid var(--line,#E5D9F2);margin:16px 0 0}
+</style>
+<script>
+(function(){
+  function F(){return window.FACTTOS||null}
+  function mk(tag,css,txt){var e=document.createElement(tag);if(css)e.style.cssText=css;if(txt)e.textContent=txt;return e}
+
+  /* ---------- 1) Réglages : Maintenance d'un côté, Annonce de l'autre ---------- */
+  var pend=0,pendT=0;
+  function buildSettings(){
+    var d=document.getElementById("st");
+    if(!d||document.getElementById("fxan"))return;
+    var chk=d.querySelector(".chk"),stt=document.getElementById("stt"),sta=document.getElementById("sta");
+    if(!chk||!stt||!sta)return;
+
+    var h1=mk("h3",null,"\uD83D\uDEE0 Maintenance");h1.className="fxh";
+    d.insertBefore(h1,chk);
+
+    var box=mk("div");box.id="fxanbox";
+    box.appendChild(mk("hr")).className="fxsep";
+    var h2=mk("h3",null,"\uD83D\uDCE2 Annonce à tous");h2.className="fxh";box.appendChild(h2);
+    var cap=mk("p",null,"Le message arrive dans la boîte de chaque utilisateur, au nom de FACTYOS. Ton nom n'apparaît pas.");cap.className="fxcap";box.appendChild(cap);
+    var ta=mk("textarea","resize:none;min-height:96px");
+    ta.id="fxan";ta.className="field";ta.rows=4;ta.maxLength=4000;
+    ta.placeholder="Écris ton annonce (nouvelle fonction, information…)";
+    box.appendChild(ta);
+    var msg=mk("p",null);msg.className="msg";msg.hidden=true;box.appendChild(msg);
+    var row=mk("div","display:flex;justify-content:flex-end;margin-top:8px");
+    var btn=mk("button",null,"Envoyer à tous");btn.type="button";btn.className="send";row.appendChild(btn);box.appendChild(row);
+    stt.parentNode.insertBefore(box,stt.nextSibling);
+
+    var oth=mk("h3",null,"Autres réglages");oth.className="fxh";
+    var sep=mk("hr");sep.className="fxsep";
+    box.appendChild(sep);box.appendChild(oth);
+    var cap2=mk("p",null,"Bannière affichée en haut de l'application (vide = aucune)");cap2.className="fxcap";box.appendChild(cap2);
+
+    function say(t,ok){msg.hidden=!t;msg.textContent=t||"";msg.style.color=ok?"#2E9E5B":""}
+    ta.addEventListener("input",function(){pend=0;btn.textContent="Envoyer à tous";say("")});
+    btn.addEventListener("click",async function(){
+      var text=ta.value.trim();
+      if(!text){say("Écris d'abord ton annonce.");return}
+      if(!pend){
+        pend=1;btn.textContent="Confirmer l'envoi à tous";
+        say("Elle sera reçue par tous les utilisateurs.");
+        clearTimeout(pendT);pendT=setTimeout(function(){pend=0;btn.textContent="Envoyer à tous";say("")},6000);
+        return;
+      }
+      clearTimeout(pendT);pend=0;btn.disabled=true;btn.textContent="Envoi…";say("");
+      try{
+        var f=F();if(!f||!f.sb)throw new Error("L'application n'est pas prête : ferme-la complètement puis rouvre-la.");
+        var r=await f.sb.rpc("fx_announce",{p_body:text});
+        if(r.error)throw r.error;
+        ta.value="";say("✓ Annonce envoyée à "+(typeof r.data==="number"?r.data+" utilisateur"+(r.data>1?"s":""):"tous les utilisateurs")+".",true);
+      }catch(e){say("Échec : "+(e&&e.message?e.message:String(e)))}
+      btn.disabled=false;btn.textContent="Envoyer à tous";
+    });
+  }
+
+  /* ---------- 2) Conversation officielle : lecture seule ---------- */
+  var dmId=null,loading=false,obs=null,raf=0;
+  function loadDm(){
+    if(dmId!==null||loading)return;
+    var f=F();
+    if(!f||!f.sb||!f.me||!f.me())return;
+    loading=true;
+    try{
+      f.sb.from("fx_dm").select("conversation_id").eq("user_id",f.me().id).maybeSingle().then(function(r){
+        loading=false;dmId=(r&&r.data&&r.data.conversation_id)||false;sched();
+      },function(){loading=false;dmId=false});
+    }catch(e){loading=false;dmId=false}
+  }
+  function paintDm(){
+    raf=0;
+    var chat=document.getElementById("chat"),f=F();
+    if(!chat||!f||!f.cur||!dmId||f.cur()!==dmId)return;
+    var bar=document.getElementById("bar");
+    if(!bar||bar.getAttribute("data-fxro"))return;
+    if(obs)obs.disconnect();
+    bar.setAttribute("data-fxro","1");
+    bar.innerHTML="";
+    bar.appendChild(mk("span","color:var(--mute,#7A6C93);font-size:14px","Message officiel de FACTYOS : vous ne pouvez pas répondre ici."));
+    if(obs)obs.observe(chat,{childList:true,subtree:true});
+  }
+  function sched(){if(!raf)raf=requestAnimationFrame(paintDm)}
+
+  function init(){
+    buildSettings();
+    var chat=document.getElementById("chat");
+    if(chat){obs=new MutationObserver(function(){loadDm();sched()});obs.observe(chat,{childList:true,subtree:true})}
+    setInterval(function(){loadDm();sched()},2000);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+<!-- ===== Fin des annonces FACTYOS ===== -->
 <script src="push.js"></script>
 </body>
 </html>
