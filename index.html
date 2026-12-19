@@ -6360,17 +6360,25 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 #tsmsgs .tsm.u{align-self:flex-end;background:var(--me,#7B2FF7);color:var(--me-ink,#fff);border-bottom-right-radius:4px}
 #tsmsgs .tsm.b{align-self:flex-start;background:var(--them,#fff);color:var(--ink,#1E1033);border:1px solid var(--line,#E5D9F2);border-bottom-left-radius:4px}
 #tsmsgs .tsm.e{align-self:flex-start;background:#FFE9EE;color:#8A1538;border:1px solid #F5B5C5}
-#tsform{display:flex;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel,#fff);border-top:1px solid var(--line,#E5D9F2)}
+#tsatt{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px 0;background:var(--panel,#fff);border-top:1px solid var(--line,#E5D9F2)}
+#tsatt[hidden]{display:none}
+#tsatt .tschip{display:flex;align-items:center;gap:6px;max-width:100%;padding:5px 6px 5px 10px;border-radius:14px;background:var(--input,#F1EAF9);color:var(--ink,#1E1033);font-size:13px}
+#tsatt .tschip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+#tsatt .tschip button{border:0;background:none;color:var(--ink,#1E1033);font-size:18px;line-height:1;padding:0 6px;cursor:pointer}
+#tsform{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel,#fff);border-top:1px solid var(--line,#E5D9F2)}
+#tsatt:not([hidden])+#tsform{border-top:0}
+#tsclip{border:0;background:var(--input,#F1EAF9);color:var(--ink,#1E1033);border-radius:50%;width:42px;height:42px;font-size:20px;flex:none;cursor:pointer}
 #tsin{flex:1;min-width:0;border:1px solid var(--line,#E5D9F2);border-radius:20px;background:var(--input,#F1EAF9);color:var(--ink,#1E1033);padding:10px 14px;font:inherit;font-size:16px;resize:none;max-height:120px}
-#tssend{border:0;border-radius:20px;background:var(--me,#7B2FF7);color:#fff;padding:0 16px;font:inherit;font-weight:700;cursor:pointer}
-#tssend:disabled{opacity:.5}
+#tssend{border:0;border-radius:20px;background:var(--me,#7B2FF7);color:#fff;padding:0 16px;min-height:42px;font:inherit;font-weight:700;cursor:pointer}
+#tssend:disabled,#tsclip:disabled{opacity:.5}
 </style>
 <script>
 (function(){
   var SB_URL="https://eduqrmfgbrssihoglunw.supabase.co";
   var SB_KEY="sb_publishable_oQ0OYehrx485wazISydORQ__BGD3iXV";
   var FN="super-task";
-  var cl=null, busy=false, panel=null, hist=[], uid=null, MAXSEND=18, MAXKEEP=40;
+  var cl=null, busy=false, panel=null, hist=[], uid=null, pending=[];
+  var MAXSEND=18, MAXKEEP=40, MAXFILES=3, MAXPDF=4*1024*1024, MAXTOTAL=7000000;
 
   function client(){
     if(!cl&&window.supabase){
@@ -6387,14 +6395,18 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     $("tsmsgs").scrollTop=$("tsmsgs").scrollHeight;
     return d;
   }
-  function friendly(m){
+  function friendly(m,status){
     m=String(m||"").toLowerCase();
+    if(status===413||m.indexOf("too large")>=0||m.indexOf("entity")>=0||m.indexOf("trop lourd")>=0)
+      return "Le fichier est trop lourd. Envoie un fichier de moins de 4 Mo (ou une photo à la place).";
     if(m.indexOf("high demand")>=0||m.indexOf("quota")>=0||m.indexOf("429")>=0||m.indexOf("overloaded")>=0)
       return "TASOT est très sollicité en ce moment. Réessaie dans un instant.";
     return "TASOT n'a pas pu répondre. Réessaie dans un instant.";
   }
   function hkey(){return "tasot_h_"+(uid||"x")}
-  function save(){try{localStorage.setItem(hkey(),JSON.stringify(hist.slice(-MAXKEEP)))}catch(e){}}
+  function save(){
+    try{localStorage.setItem(hkey(),JSON.stringify(hist.slice(-MAXKEEP).map(function(m){return{role:m.role,text:m.text}})))}catch(e){}
+  }
   async function loadHist(){
     try{
       var c=client();
@@ -6407,13 +6419,105 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   function render(){
     var box=$("tsmsgs"); if(!box)return;
     box.innerHTML="";
-    add("b","Bonjour, je suis TASOT, l'assistant de FACTYOS. Pose-moi ta question.");
+    add("b","Bonjour, je suis TASOT, l'assistant de FACTYOS. Pose-moi ta question, ou envoie-moi une photo, un PDF ou un document Word (épreuve, sujet, leçon…).");
     hist.forEach(function(m){add(m.role==="user"?"u":"b",m.text)});
   }
-  async function ask(q){
+
+  /* ---------- pièces jointes ---------- */
+  function totalSize(){var n=0;pending.forEach(function(p){n+=(p.data||"").length+(p.text||"").length});return n}
+  function renderAtt(){
+    var box=$("tsatt"); if(!box)return;
+    box.innerHTML="";
+    box.hidden=!pending.length;
+    pending.forEach(function(p,i){
+      var c=document.createElement("div"); c.className="tschip";
+      var s=document.createElement("span"); s.textContent=(p.kind==="doc"?"📄 ":p.mime==="application/pdf"?"📕 ":"🖼 ")+p.name;
+      var b=document.createElement("button"); b.type="button"; b.setAttribute("aria-label","Retirer "+p.name); b.textContent="×";
+      b.onclick=function(){pending.splice(i,1);renderAtt()};
+      c.appendChild(s); c.appendChild(b); box.appendChild(c);
+    });
+  }
+  function readB64(file){
+    return new Promise(function(res,rej){
+      var r=new FileReader();
+      r.onload=function(){res(String(r.result).split(",")[1]||"")};
+      r.onerror=function(){rej(new Error("lecture"))};
+      r.readAsDataURL(file);
+    });
+  }
+  function imgToJpeg(file){
+    return new Promise(function(res,rej){
+      var u=URL.createObjectURL(file), im=new Image();
+      im.onload=function(){
+        var s=Math.min(1,2000/Math.max(im.width,im.height));
+        var c=document.createElement("canvas");
+        c.width=Math.max(1,Math.round(im.width*s)); c.height=Math.max(1,Math.round(im.height*s));
+        c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+        URL.revokeObjectURL(u);
+        res(c.toDataURL("image/jpeg",0.85).split(",")[1]);
+      };
+      im.onerror=function(){URL.revokeObjectURL(u);rej(new Error("image"))};
+      im.src=u;
+    });
+  }
+  function loadMammoth(){
+    if(window.mammoth)return Promise.resolve();
+    return new Promise(function(res,rej){
+      var s=document.createElement("script");
+      s.src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";
+      s.onload=res; s.onerror=function(){rej(new Error("mammoth"))};
+      document.head.appendChild(s);
+    });
+  }
+  async function addFile(f){
+    var name=f.name||"fichier", low=name.toLowerCase(), t=f.type||"";
+    if(pending.length>=MAXFILES){add("e","Tu peux joindre "+MAXFILES+" fichiers au maximum par message.");return}
+    try{
+      if(t.indexOf("image/")===0){
+        var d=await imgToJpeg(f);
+        pending.push({kind:"file",name:name,mime:"image/jpeg",data:d});
+      }else if(t==="application/pdf"||/\.pdf$/.test(low)){
+        if(f.size>MAXPDF){add("e","Le PDF « "+name+" » est trop lourd (plus de 4 Mo). Envoie un PDF plus léger ou des photos des pages.");return}
+        pending.push({kind:"file",name:name,mime:"application/pdf",data:await readB64(f)});
+      }else if(/\.docx$/.test(low)){
+        await loadMammoth();
+        var r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});
+        var tx=String(r.value||"").trim();
+        if(!tx){add("e","Je ne trouve pas de texte dans « "+name+" ».");return}
+        pending.push({kind:"doc",name:name,text:tx});
+      }else if(/\.doc$/.test(low)){
+        add("e","Le format .doc (ancien Word) n'est pas lu. Enregistre le fichier en .docx ou en PDF, puis renvoie-le.");return
+      }else{
+        add("e","Ce type de fichier n'est pas pris en charge. Envoie une photo, un PDF ou un document Word (.docx).");return
+      }
+      if(totalSize()>MAXTOTAL){pending.pop();add("e","Les fichiers sont trop lourds ensemble. Envoie-les en plusieurs messages.");return}
+    }catch(e){
+      add("e","Impossible de lire « "+name+" ». Réessaie avec un autre fichier.");
+    }
+  }
+  async function onPick(){
+    var inp=$("tsfile"), files=Array.prototype.slice.call(inp.files||[]);
+    inp.value="";
+    if(!files.length)return;
+    $("tsclip").disabled=true;
+    for(var i=0;i<files.length;i++){await addFile(files[i])}
+    $("tsclip").disabled=false;
+    renderAtt();
+  }
+
+  /* ---------- appel à la fonction ---------- */
+  async function ask(cur){
     var c=client();
     if(!c)throw new Error("client");
-    var msgs=hist.slice(-MAXSEND).concat([{role:"user",text:q}]);
+    var list=hist.slice(-MAXSEND).concat([cur]);
+    var last=-1;
+    list.forEach(function(m,i){if((m.files&&m.files.length)||m.doc)last=i});
+    var msgs=list.map(function(m,i){
+      var o={role:m.role,text:m.mtext||m.text};
+      if(i===last){if(m.files&&m.files.length)o.files=m.files;if(m.doc)o.doc=m.doc}
+      else if(m.names){o.text="(Fichier envoyé plus tôt : "+m.names+")\n"+o.text}
+      return o;
+    });
     var r=await c.functions.invoke(FN,{body:{messages:msgs}});
     if(r.error){
       var detail="";
@@ -6427,23 +6531,38 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   async function send(){
     if(busy)return;
     var inp=$("tsin"), q=inp.value.trim();
-    if(!q)return;
+    if(!q&&!pending.length)return;
     if(!navigator.onLine){add("e","Tu es hors connexion. TASOT a besoin d'internet.");return}
-    busy=true; $("tssend").disabled=true;
-    add("u",q); inp.value=""; inp.style.height="auto";
-    var wait=add("b","TASOT réfléchit…");
+    var items=pending.slice();
+    busy=true; $("tssend").disabled=true; $("tsclip").disabled=true;
+    var names=items.map(function(p){return p.name}).join(", ");
+    var shown=(items.length?"📎 "+names+(q?"\n":""):"")+q;
+    var cur={role:"user",text:shown,mtext:q||"Explique-moi le contenu de ce document et dis-moi ce qu'on me demande de faire."};
+    if(items.length){
+      cur.names=names;
+      var fl=items.filter(function(p){return p.kind==="file"}).map(function(p){return{mime:p.mime,data:p.data}});
+      var dc=items.filter(function(p){return p.kind==="doc"});
+      if(fl.length)cur.files=fl;
+      if(dc.length)cur.doc={name:dc.map(function(p){return p.name}).join(", "),text:dc.map(function(p){return p.text}).join("\n\n---\n\n")};
+    }
+    add("u",shown); inp.value=""; inp.style.height="auto";
+    pending=[]; renderAtt();
+    var wait=add("b",items.length?"TASOT lit le document…":"TASOT réfléchit…");
     try{
-      var a=await ask(q);
+      var a=await ask(cur);
       wait.textContent=a||"Désolé, je n'ai pas de réponse.";
-      if(a){hist.push({role:"user",text:q});hist.push({role:"assistant",text:a});save()}
+      if(a){hist.push(cur);hist.push({role:"assistant",text:a});save()}
     }catch(e){
       wait.className="tsm e";
       if(e.status===401)wait.textContent="Ta connexion a expiré. Ferme puis rouvre FACTYOS, puis réessaie.";
-      else wait.textContent=friendly(e.message);
+      else wait.textContent=friendly(e.message,e.status);
+      inp.value=q; pending=items; renderAtt();
     }
     $("tsmsgs").scrollTop=$("tsmsgs").scrollHeight;
-    busy=false; $("tssend").disabled=false; inp.focus();
+    busy=false; $("tssend").disabled=false; $("tsclip").disabled=false; inp.focus();
   }
+
+  /* ---------- écran TASOT ---------- */
   function build(){
     if($("tspan"))return;
     panel=document.createElement("div");
@@ -6453,15 +6572,20 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       '<div class="tsn"><b>TASOT</b><small>Assistant FACTYOS</small></div>'+
       '<button class="tsnew" id="tsnew" type="button">Nouvelle</button><button class="tsx" id="tsclose" type="button" aria-label="Fermer TASOT">×</button></div>'+
       '<div id="tsmsgs"></div>'+
-      '<form id="tsform"><textarea id="tsin" rows="1" maxlength="2000" placeholder="Pose ta question à TASOT" aria-label="Question pour TASOT"></textarea>'+
+      '<div id="tsatt" hidden></div>'+
+      '<form id="tsform"><button id="tsclip" type="button" aria-label="Joindre une photo, un PDF ou un document Word">📎</button>'+
+      '<input id="tsfile" type="file" multiple hidden accept="image/*,application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">'+
+      '<textarea id="tsin" rows="1" maxlength="2000" placeholder="Pose ta question à TASOT" aria-label="Question pour TASOT"></textarea>'+
       '<button id="tssend" type="submit">Envoyer</button></form>';
     document.body.appendChild(panel);
     $("tsclose").onclick=closePanel;
     $("tsback").onclick=closePanel;
     $("tsnew").onclick=function(){
       if(busy)return;
-      if(confirm("Effacer cette discussion avec TASOT et en commencer une nouvelle ?")){hist=[];save();render()}
+      if(confirm("Effacer cette discussion avec TASOT et en commencer une nouvelle ?")){hist=[];pending=[];renderAtt();save();render()}
     };
+    $("tsclip").onclick=function(){$("tsfile").click()};
+    $("tsfile").addEventListener("change",onPick);
     $("tsform").addEventListener("submit",function(ev){ev.preventDefault();send()});
     $("tsin").addEventListener("input",function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,120)+"px"});
   }
