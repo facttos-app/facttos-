@@ -6372,16 +6372,17 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 #tsrow .tst{display:flex;flex-direction:column;min-width:0}
 #tsrow .tst b{font-size:16px}
 #tsrow .tst small{font-size:13px;color:var(--mute,#7A6C93)}
-#tspan{position:fixed;inset:0;z-index:99990;display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--bg,#F6F0FB);color:var(--ink,#1E1033)}
+#tspan{position:fixed;inset:0;z-index:99990;display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--bg,#F6F0FB);color:var(--ink,#1E1033);overflow:hidden}
 #tspan[hidden]{display:none}
-#tspan .tsh{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:var(--panel,#fff);border-bottom:1px solid var(--line,#E5D9F2)}
-#tspan .tsh .tsav{width:38px;height:38px;border-radius:50%;background:var(--me,#7B2FF7);color:#fff;display:grid;place-items:center;font-size:20px;flex:none}
+#tspan .tsh{display:flex;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px;background:var(--panel,#fff);border-bottom:1px solid var(--line,#E5D9F2)}
+#tspan .tsh .tsav{width:36px;height:36px;border-radius:50%;background:var(--me,#7B2FF7);color:#fff;display:grid;place-items:center;font-size:19px;flex:none;margin:0 4px}
 #tspan .tsh .tsn{flex:1;min-width:0;display:flex;flex-direction:column}
 #tspan .tsh .tsn b{font-size:17px}
-#tspan .tsh .tsn small{font-size:12px;color:var(--mute,#7A6C93)}
-#tspan .tsback{border:0;background:none;color:var(--ink,#1E1033);font-size:30px;line-height:1;padding:4px 10px 4px 2px;min-width:44px;min-height:44px;cursor:pointer}
-#tspan .tsnew{border:1px solid var(--line,#E5D9F2);background:none;color:var(--ink,#1E1033);border-radius:14px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
-#tspan .tsx{border:0;background:none;color:var(--ink,#1E1033);font-size:26px;line-height:1;padding:6px 10px;cursor:pointer}
+#tspan .tsh .tsn small{font-size:12px;color:var(--mute,#7A6C93);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tspan .tsback,#tspan .tsic,#tspan .tsx{border:0;background:none;color:var(--ink,#1E1033);line-height:1;min-width:40px;height:40px;border-radius:50%;cursor:pointer;flex:none}
+#tspan .tsback{font-size:28px}
+#tspan .tsic{font-size:22px}
+#tspan .tsx{font-size:26px}
 #tsmsgs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;gap:8px}
 #tsmsgs .tsm{max-width:86%;padding:9px 12px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;font-size:15px;line-height:1.4}
 #tsmsgs .tsm.u{align-self:flex-end;background:var(--me,#7B2FF7);color:var(--me-ink,#fff);border-bottom-right-radius:4px}
@@ -6392,20 +6393,45 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 #tsatt .tschip{display:flex;align-items:center;gap:6px;max-width:100%;padding:5px 6px 5px 10px;border-radius:14px;background:var(--input,#F1EAF9);color:var(--ink,#1E1033);font-size:13px}
 #tsatt .tschip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
 #tsatt .tschip button{border:0;background:none;color:var(--ink,#1E1033);font-size:18px;line-height:1;padding:0 6px;cursor:pointer}
-#tsform{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel,#fff);border-top:1px solid var(--line,#E5D9F2)}
+#tsform{display:flex;align-items:flex-end;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--panel,#fff);border-top:1px solid var(--line,#E5D9F2)}
 #tsatt:not([hidden])+#tsform{border-top:0}
-#tsclip,#tscam{border:0;background:var(--input,#F1EAF9);color:var(--ink,#1E1033);border-radius:50%;width:42px;height:42px;font-size:20px;flex:none;cursor:pointer}
-#tsin{flex:1;min-width:0;border:1px solid var(--line,#E5D9F2);border-radius:20px;background:var(--input,#F1EAF9);color:var(--ink,#1E1033);padding:10px 14px;font:inherit;font-size:16px;resize:none;max-height:120px}
-#tssend{border:0;border-radius:20px;background:var(--me,#7B2FF7);color:#fff;padding:0 16px;min-height:42px;font:inherit;font-weight:700;cursor:pointer}
-#tssend:disabled,#tsclip:disabled,#tscam:disabled{opacity:.5}
+#tsform .tspill{flex:1;min-width:0;display:flex;align-items:flex-end;background:var(--input,#F1EAF9);border-radius:24px;padding:3px 6px 3px 4px}
+#tsclip{border:0;background:none;color:var(--ink,#1E1033);width:40px;height:40px;font-size:20px;flex:none;cursor:pointer;border-radius:50%}
+#tsin{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--ink,#1E1033);padding:10px 6px;font:inherit;font-size:16px;resize:none;max-height:120px}
+#tssend{border:0;border-radius:50%;background:var(--me,#7B2FF7);color:#fff;width:44px;height:44px;font-size:18px;flex:none;cursor:pointer}
+#tssend:disabled,#tsclip:disabled{opacity:.5}
+#tsbd{position:absolute;inset:0;z-index:4;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}
+#tsbd.on{opacity:1;pointer-events:auto}
+#tsdr{position:absolute;top:0;bottom:0;left:0;z-index:5;width:min(330px,86%);display:flex;flex-direction:column;background:var(--panel,#fff);color:var(--ink,#1E1033);border-right:1px solid var(--line,#E5D9F2);transform:translateX(-102%);visibility:hidden;transition:transform .22s,visibility .22s;padding-top:env(safe-area-inset-top,0px)}
+#tsdr.on{transform:none;visibility:visible}
+#tsdr .tsdh{display:flex;align-items:center;gap:6px;padding:10px 10px 6px}
+#tsdr .tsq{flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:var(--input,#F1EAF9);border-radius:22px;padding:0 12px}
+#tsdr .tsq input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--ink,#1E1033);font:inherit;font-size:16px;padding:11px 0}
+#tsdr .tsdx{border:0;background:none;color:var(--ink,#1E1033);font-size:24px;min-width:40px;height:40px;cursor:pointer}
+#tsdl{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 6px 10px}
+#tsdl .tsgh{font-size:12px;font-weight:700;color:var(--mute,#7A6C93);padding:14px 10px 4px}
+#tsdl .tsrw{display:flex;align-items:center;border-radius:12px}
+#tsdl .tsrw.cur{background:var(--input,#F1EAF9)}
+#tsdl .tsit{flex:1;min-width:0;text-align:left;border:0;background:none;color:var(--ink,#1E1033);font:inherit;font-size:15px;padding:12px 10px;cursor:pointer}
+#tsdl .tsit span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tsdl .tsit small{display:block;margin-top:2px;font-size:12px;color:var(--mute,#7A6C93);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tsdl .tsdel{border:0;background:none;color:var(--ink,#1E1033);opacity:.55;font-size:16px;min-width:40px;height:40px;cursor:pointer}
+#tsdl .tsem{padding:24px 14px;font-size:14px;color:var(--mute,#7A6C93);text-align:center;line-height:1.4}
+#tsdl .tsem button{margin-top:10px;border:1px solid var(--line,#E5D9F2);background:none;color:var(--ink,#1E1033);border-radius:18px;padding:8px 16px;font:inherit;cursor:pointer}
+#tsdr .tsdf{padding:10px;border-top:1px solid var(--line,#E5D9F2);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+#tsdr .tsdf button{width:100%;min-height:46px;border:0;border-radius:24px;background:var(--me,#7B2FF7);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+#tsfl{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);z-index:6;max-width:80%;padding:9px 14px;border-radius:18px;background:rgba(30,16,51,.92);color:#fff;font-size:14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#tsfl.on{opacity:1}
 </style>
 <script>
 (function(){
   var SB_URL="https://eduqrmfgbrssihoglunw.supabase.co";
   var SB_KEY="sb_publishable_oQ0OYehrx485wazISydORQ__BGD3iXV";
   var FN="super-task";
-  var cl=null, busy=false, panel=null, hist=[], uid=null, pending=[];
-  var MAXSEND=18, MAXKEEP=40, MAXFILES=3, MAXPDF=4*1024*1024, MAXTOTAL=7000000;
+  var cl=null, busy=false, panel=null, uid=null, pending=[];
+  var cid=null, hist=[], convs=[], drawerOpen=false, listErr=false;
+  var msgHits=[], srchTok=0, srchTimer=0;
+  var MAXSEND=18, MAXFILES=3, MAXPDF=4*1024*1024, MAXTOTAL=7000000;
 
   function client(){
     if(!cl&&window.supabase){
@@ -6414,6 +6440,10 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     return cl;
   }
   function $(i){return document.getElementById(i)}
+  function ls(k,v){
+    try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}
+  }
+  function curKey(){return "tasot_cur_"+(uid||"x")}
   function add(cls,txt){
     var d=document.createElement("div");
     d.className="tsm "+cls;
@@ -6421,6 +6451,11 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     $("tsmsgs").appendChild(d);
     $("tsmsgs").scrollTop=$("tsmsgs").scrollHeight;
     return d;
+  }
+  function flash(t){
+    var f=$("tsfl"); if(!f)return;
+    f.textContent=t; f.classList.add("on");
+    clearTimeout(f._t); f._t=setTimeout(function(){f.classList.remove("on")},2400);
   }
   function friendly(m,status){
     m=String(m||"").toLowerCase();
@@ -6432,24 +6467,220 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       return "TASOT est très sollicité en ce moment. Réessaie dans un instant.";
     return "TASOT n'a pas pu répondre. Réessaie dans un instant.";
   }
-  function hkey(){return "tasot_h_"+(uid||"x")}
-  function save(){
-    try{localStorage.setItem(hkey(),JSON.stringify(hist.slice(-MAXKEEP).map(function(m){return{role:m.role,text:m.text}})))}catch(e){}
-  }
-  async function loadHist(){
+  async function getUid(){
     try{
-      var c=client();
-      var s=await c.auth.getSession();
-      uid=(s.data&&s.data.session&&s.data.session.user&&s.data.session.user.id)||null;
-    }catch(e){uid=null}
-    try{hist=JSON.parse(localStorage.getItem(hkey())||"[]");if(!Array.isArray(hist))hist=[]}catch(e){hist=[]}
-    render();
+      var s=await client().auth.getSession();
+      return (s.data&&s.data.session&&s.data.session.user&&s.data.session.user.id)||null;
+    }catch(e){return null}
   }
+  function makeTitle(t){
+    var lines=String(t||"").replace(/\r/g,"").split("\n").map(function(s){return s.trim()}).filter(Boolean);
+    var q=lines.filter(function(l){return l.indexOf("📎")!==0})[0]||lines[0]||"Nouvelle discussion";
+    q=q.replace(/\s+/g," ");
+    return q.length>48?q.slice(0,47).trim()+"…":q;
+  }
+
+  /* ---------- messages affichés ---------- */
   function render(){
     var box=$("tsmsgs"); if(!box)return;
     box.innerHTML="";
     add("b","Bonjour, je suis TASOT, l'assistant de FACTYOS. Pose-moi ta question, ou envoie-moi une photo, un PDF ou un document Word (épreuve, sujet, leçon…).");
     hist.forEach(function(m){add(m.role==="user"?"u":"b",m.text)});
+    box.scrollTop=box.scrollHeight;
+  }
+
+  /* ---------- historique dans la base de données ---------- */
+  async function refreshList(){
+    var r=await client().from("tasot_conversations").select("id,title,updated_at")
+      .order("updated_at",{ascending:false}).limit(200);
+    if(r.error)throw r.error;
+    convs=r.data||[];
+  }
+  async function migrateLegacy(){
+    var k="tasot_h_"+uid, raw=ls(k);
+    if(!raw)return;
+    var old; try{old=JSON.parse(raw)}catch(e){ls(k,null);return}
+    var msgs=(Array.isArray(old)?old:[]).filter(function(m){
+      return m&&(m.role==="user"||m.role==="assistant")&&typeof m.text==="string"&&m.text.trim();
+    }).slice(-390);
+    if(!msgs.length){ls(k,null);return}
+    var c=client();
+    var first=msgs.filter(function(m){return m.role==="user"})[0];
+    var r=await c.from("tasot_conversations").insert({title:makeTitle(first?first.text:"Discussion précédente")})
+      .select("id,title,updated_at").single();
+    if(r.error)throw r.error;
+    var r2=await c.from("tasot_messages").insert(msgs.map(function(m){
+      return{conversation_id:r.data.id,role:m.role,text:m.text.slice(0,60000)};
+    }));
+    if(r2.error){
+      try{await c.from("tasot_conversations").delete().eq("id",r.data.id)}catch(e){}
+      throw r2.error;
+    }
+    ls(k,null);
+  }
+  async function loadAll(){
+    var c=client(); if(!c)return;
+    var prev=uid;
+    uid=await getUid();
+    if(prev!==uid&&prev!==null){convs=[];hist=[];cid=null;pending=[];renderAtt();render()}
+    if(!uid)return;
+    try{await migrateLegacy()}catch(e){}
+    try{await refreshList();listErr=false}catch(e){listErr=true;return}
+    if(!cid&&!hist.length&&!busy){
+      var want=ls(curKey());
+      if(want==="")return;
+      var t=convs.filter(function(x){return x.id===want})[0]||convs[0];
+      if(t)await openConv(t.id,true);
+    }
+  }
+  async function openConv(id,silent){
+    if(busy){flash("TASOT est en train de répondre…");return}
+    var r=await client().from("tasot_messages").select("id,role,text")
+      .eq("conversation_id",id).order("id",{ascending:true}).limit(500);
+    if(r.error){flash("Impossible d'ouvrir cette discussion.");return}
+    if(!silent&&busy)return;
+    cid=id;
+    hist=(r.data||[]).map(function(m){return{role:m.role,text:m.text,saved:true}});
+    pending=[]; renderAtt();
+    ls(curKey(),id);
+    render();
+    closeDrawer();
+  }
+  function newConv(){
+    if(busy){flash("TASOT est en train de répondre…");return}
+    if(!cid&&!hist.length){closeDrawer();var i=$("tsin");if(i)i.focus();return}
+    cid=null; hist=[]; pending=[]; renderAtt();
+    ls(curKey(),"");
+    render(); closeDrawer();
+    var i2=$("tsin"); if(i2)i2.focus();
+  }
+  async function delConv(id){
+    if(busy){flash("TASOT est en train de répondre…");return}
+    if(!confirm("Supprimer définitivement cette discussion ?"))return;
+    var r=await client().from("tasot_conversations").delete().eq("id",id);
+    if(r.error){flash("Suppression impossible pour le moment.");return}
+    convs=convs.filter(function(x){return x.id!==id});
+    msgHits=msgHits.filter(function(x){return x.id!==id});
+    if(cid===id){cid=null;hist=[];pending=[];renderAtt();ls(curKey(),"");render()}
+    renderDrawer();
+  }
+  async function persist(){
+    var c=client();
+    if(!cid){
+      var first=hist.filter(function(m){return m.role==="user"})[0];
+      var r=await c.from("tasot_conversations").insert({title:makeTitle(first?first.text:"")})
+        .select("id,title,updated_at").single();
+      if(r.error)throw r.error;
+      cid=r.data.id; convs.unshift(r.data); ls(curKey(),cid);
+    }
+    var rows=hist.filter(function(m){return !m.saved}).map(function(m){
+      return{conversation_id:cid,role:m.role,text:String(m.text).slice(0,60000)};
+    });
+    if(rows.length){
+      var r2=await c.from("tasot_messages").insert(rows);
+      if(r2.error)throw r2.error;
+      hist.forEach(function(m){m.saved=true});
+    }
+    var now=new Date().toISOString();
+    var r3=await c.from("tasot_conversations").update({updated_at:now}).eq("id",cid);
+    if(!r3.error){
+      var cv=convs.filter(function(x){return x.id===cid})[0];
+      if(cv){cv.updated_at=now;convs=[cv].concat(convs.filter(function(x){return x!==cv}))}
+    }
+  }
+
+  /* ---------- liste latérale (historique) ---------- */
+  function groupOf(iso){
+    var d=new Date(iso), n=new Date();
+    var t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();
+    var diff=Math.floor((t0-new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime())/864e5);
+    if(diff<=0)return "Aujourd'hui";
+    if(diff===1)return "Hier";
+    if(diff<=7)return "7 derniers jours";
+    if(diff<=30)return "30 derniers jours";
+    return "Plus ancien";
+  }
+  function rowEl(id,title,snip){
+    var r=document.createElement("div");
+    r.className="tsrw"+(id===cid?" cur":"");
+    var b=document.createElement("button");
+    b.type="button"; b.className="tsit";
+    var s=document.createElement("span"); s.textContent=title; b.appendChild(s);
+    if(snip){var sm=document.createElement("small");sm.textContent=snip;b.appendChild(sm)}
+    b.onclick=function(){openConv(id)};
+    r.appendChild(b);
+    var d=document.createElement("button");
+    d.type="button"; d.className="tsdel"; d.textContent="🗑";
+    d.setAttribute("aria-label","Supprimer la discussion « "+title+" »");
+    d.onclick=function(){delConv(id)};
+    r.appendChild(d);
+    return r;
+  }
+  function renderDrawer(){
+    var box=$("tsdl"); if(!box)return;
+    box.innerHTML="";
+    var q=($("tsq").value||"").trim().toLowerCase();
+    var list=q?convs.filter(function(c){return c.title.toLowerCase().indexOf(q)>=0}):convs;
+    var shown={};
+    var last="";
+    list.forEach(function(c){
+      shown[c.id]=1;
+      var g=q?"Résultats":groupOf(c.updated_at);
+      if(g!==last){var h=document.createElement("div");h.className="tsgh";h.textContent=g;box.appendChild(h);last=g}
+      box.appendChild(rowEl(c.id,c.title));
+    });
+    var extra=q?msgHits.filter(function(h){return !shown[h.id]}):[];
+    if(extra.length){
+      var h2=document.createElement("div");h2.className="tsgh";h2.textContent="Dans les messages";box.appendChild(h2);
+      extra.forEach(function(h){box.appendChild(rowEl(h.id,h.title,h.snip))});
+    }
+    if(!list.length&&!extra.length){
+      var e=document.createElement("div");e.className="tsem";
+      if(listErr){
+        e.textContent="Impossible de charger l'historique. Vérifie ta connexion.";
+        var rb=document.createElement("button");rb.type="button";rb.textContent="Réessayer";
+        rb.onclick=function(){refreshList().then(function(){listErr=false;renderDrawer()}).catch(function(){flash("Toujours impossible de charger.")})};
+        e.appendChild(document.createElement("br"));e.appendChild(rb);
+      }else if(q){e.textContent="Aucune discussion ne correspond à « "+$("tsq").value.trim()+" »."}
+      else{e.textContent="Aucune discussion pour le moment. Pose ta première question à TASOT : elle sera enregistrée ici."}
+      box.appendChild(e);
+    }
+  }
+  async function searchMsgs(q){
+    var tok=++srchTok;
+    try{
+      var pat="%"+q.replace(/[\\%_]/g,function(m){return "\\"+m})+"%";
+      var r=await client().from("tasot_messages").select("conversation_id,text")
+        .ilike("text",pat).order("id",{ascending:false}).limit(40);
+      if(tok!==srchTok||r.error)return;
+      var seen={},hits=[];
+      (r.data||[]).forEach(function(m){
+        if(seen[m.conversation_id])return;
+        var cv=convs.filter(function(x){return x.id===m.conversation_id})[0];
+        if(!cv)return;
+        seen[m.conversation_id]=1;
+        var i=m.text.toLowerCase().indexOf(q.toLowerCase()), a=Math.max(0,i-25);
+        hits.push({id:cv.id,title:cv.title,snip:(a>0?"…":"")+m.text.slice(a,a+90).replace(/\s+/g," ")});
+      });
+      msgHits=hits; renderDrawer();
+    }catch(e){}
+  }
+  function openDrawer(){
+    if(drawerOpen)return;
+    drawerOpen=true;
+    $("tsdr").classList.add("on"); $("tsbd").classList.add("on");
+    try{history.pushState({tasot:1,dr:1},"")}catch(e){}
+    renderDrawer();
+    refreshList().then(function(){listErr=false;renderDrawer()}).catch(function(){listErr=true;renderDrawer()});
+  }
+  function hideDrawer(){
+    drawerOpen=false;
+    var a=$("tsdr"),b=$("tsbd");
+    if(a)a.classList.remove("on"); if(b)b.classList.remove("on");
+  }
+  function closeDrawer(){
+    if(!drawerOpen)return;
+    if(history.state&&history.state.dr)history.back();else hideDrawer();
   }
 
   /* ---------- pièces jointes ---------- */
@@ -6528,13 +6759,13 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     var inp=ev.target, files=Array.prototype.slice.call(inp.files||[]);
     inp.value="";
     if(!files.length)return;
-    $("tsclip").disabled=true; $("tscam").disabled=true;
+    $("tsclip").disabled=true;
     for(var i=0;i<files.length;i++){await addFile(files[i])}
-    $("tsclip").disabled=false; $("tscam").disabled=false;
+    $("tsclip").disabled=false;
     renderAtt();
   }
 
-  /* ---------- appel à la fonction ---------- */
+  /* ---------- appel à la fonction TASOT ---------- */
   async function ask(cur){
     var c=client();
     if(!c)throw new Error("client");
@@ -6563,10 +6794,10 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     if(!q&&!pending.length)return;
     if(!navigator.onLine){add("e","Tu es hors connexion. TASOT a besoin d'internet.");return}
     var items=pending.slice();
-    busy=true; $("tssend").disabled=true; $("tsclip").disabled=true; $("tscam").disabled=true;
+    busy=true; $("tssend").disabled=true; $("tsclip").disabled=true;
     var names=items.map(function(p){return p.name}).join(", ");
     var shown=(items.length?"📎 "+names+(q?"\n":""):"")+q;
-    var cur={role:"user",text:shown,mtext:q||"Explique-moi le contenu de ce document et dis-moi ce qu'on me demande de faire."};
+    var cur={role:"user",text:shown,mtext:q||"Explique-moi le contenu de ce document et dis-moi ce qu'on me demande de faire.",saved:false};
     if(items.length){
       cur.names=names;
       var fl=items.filter(function(p){return p.kind==="file"}).map(function(p){return{mime:p.mime,data:p.data}});
@@ -6577,18 +6808,29 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     add("u",shown); inp.value=""; inp.style.height="auto";
     pending=[]; renderAtt();
     var wait=add("b",items.length?"TASOT lit le document…":"TASOT réfléchit…");
+    var answered="";
     try{
-      var a=await ask(cur);
-      wait.textContent=a||"Désolé, je n'ai pas de réponse.";
-      if(a){hist.push(cur);hist.push({role:"assistant",text:a});save()}
+      answered=await ask(cur);
+      wait.textContent=answered||"Désolé, je n'ai pas de réponse.";
     }catch(e){
       wait.className="tsm e";
       if(e.status===401)wait.textContent="Ta connexion a expiré. Ferme puis rouvre FACTYOS, puis réessaie.";
       else wait.textContent=friendly(e.message,e.status);
       inp.value=q; pending=items; renderAtt();
     }
+    if(answered){
+      hist.push(cur); hist.push({role:"assistant",text:answered,saved:false});
+      try{
+        await persist();
+      }catch(e){
+        var m=String((e&&e.message)||e||"");
+        if(m.indexOf("limite_messages")>=0)add("e","Cette discussion est pleine. Commence une nouvelle discussion avec le bouton +.");
+        else if(m.indexOf("limite_conversations")>=0)add("e","Tu as atteint 300 discussions. Supprime les plus anciennes pour en créer de nouvelles.");
+        else add("e","Cette discussion n'a pas pu être enregistrée pour le moment. Elle le sera à ton prochain message.");
+      }
+    }
     $("tsmsgs").scrollTop=$("tsmsgs").scrollHeight;
-    busy=false; $("tssend").disabled=false; $("tsclip").disabled=false; $("tscam").disabled=false; inp.focus();
+    busy=false; $("tssend").disabled=false; $("tsclip").disabled=false; inp.focus();
   }
 
   /* ---------- écran TASOT ---------- */
@@ -6599,40 +6841,61 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     panel.innerHTML=
       '<div class="tsh"><button class="tsback" id="tsback" type="button" aria-label="Retour aux conversations">←</button><div class="tsav" aria-hidden="true">🤖</div>'+
       '<div class="tsn"><b>TASOT</b><small>Assistant FACTYOS</small></div>'+
-      '<button class="tsnew" id="tsnew" type="button">Nouvelle</button><button class="tsx" id="tsclose" type="button" aria-label="Fermer TASOT">×</button></div>'+
+      '<button class="tsic" id="tsnew" type="button" aria-label="Nouvelle discussion">＋</button>'+
+      '<button class="tsic" id="tshist" type="button" aria-label="Historique des discussions">☰</button>'+
+      '<button class="tsx" id="tsclose" type="button" aria-label="Fermer TASOT">×</button></div>'+
       '<div id="tsmsgs"></div>'+
       '<div id="tsatt" hidden></div>'+
-      '<form id="tsform"><button id="tscam" type="button" aria-label="Prendre une photo avec l\'appareil photo">📷</button>'+
+      '<form id="tsform"><div class="tspill">'+
       '<button id="tsclip" type="button" aria-label="Joindre une photo, un PDF ou un document Word">📎</button>'+
-      '<input id="tscamin" type="file" accept="image/*" capture="environment" hidden>'+
+      '<textarea id="tsin" rows="1" maxlength="2000" placeholder="Pose ta question à TASOT" aria-label="Question pour TASOT"></textarea></div>'+
       '<input id="tsfile" type="file" multiple hidden accept="image/*,application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">'+
-      '<textarea id="tsin" rows="1" maxlength="2000" placeholder="Pose ta question à TASOT" aria-label="Question pour TASOT"></textarea>'+
-      '<button id="tssend" type="submit">Envoyer</button></form>';
+      '<button id="tssend" type="submit" aria-label="Envoyer">➤</button></form>'+
+      '<div id="tsbd"></div>'+
+      '<aside id="tsdr" aria-label="Historique des discussions">'+
+      '<div class="tsdh"><div class="tsq"><span aria-hidden="true">🔍</span><input id="tsq" type="search" placeholder="Rechercher une discussion" autocomplete="off" aria-label="Rechercher une discussion"></div>'+
+      '<button class="tsdx" id="tsdx" type="button" aria-label="Fermer l\'historique">×</button></div>'+
+      '<div id="tsdl"></div>'+
+      '<div class="tsdf"><button id="tsdnew" type="button">✎ Nouvelle discussion</button></div></aside>'+
+      '<div id="tsfl" role="status"></div>';
     document.body.appendChild(panel);
     $("tsclose").onclick=closePanel;
     $("tsback").onclick=closePanel;
-    $("tsnew").onclick=function(){
-      if(busy)return;
-      if(confirm("Effacer cette discussion avec TASOT et en commencer une nouvelle ?")){hist=[];pending=[];renderAtt();save();render()}
-    };
+    $("tsnew").onclick=newConv;
+    $("tsdnew").onclick=newConv;
+    $("tshist").onclick=function(){drawerOpen?closeDrawer():openDrawer()};
+    $("tsdx").onclick=closeDrawer;
+    $("tsbd").onclick=closeDrawer;
+    $("tsq").addEventListener("input",function(){
+      renderDrawer();
+      clearTimeout(srchTimer);
+      var q=this.value.trim();
+      if(q.length<2){msgHits=[];srchTok++;renderDrawer();return}
+      srchTimer=setTimeout(function(){searchMsgs(q)},350);
+    });
     $("tsclip").onclick=function(){$("tsfile").click()};
     $("tsfile").addEventListener("change",onPick);
-    $("tscam").onclick=function(){$("tscamin").click()};
-    $("tscamin").addEventListener("change",onPick);
     $("tsform").addEventListener("submit",function(ev){ev.preventDefault();send()});
     $("tsin").addEventListener("input",function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,120)+"px"});
   }
   function closePanel(){
     if(!panel||panel.hidden)return;
-    if(history.state&&history.state.tasot)history.back();else panel.hidden=true;
+    var st=history.state;
+    if(st&&st.tasot){
+      if(drawerOpen)hideDrawer();
+      history.go(st.dr?-2:-1);
+    }else{hideDrawer();panel.hidden=true}
   }
   window.addEventListener("popstate",function(){
-    if(panel&&!panel.hidden&&!(history.state&&history.state.tasot))panel.hidden=true;
+    var st=history.state;
+    if(drawerOpen&&!(st&&st.dr))hideDrawer();
+    if(panel&&!panel.hidden&&!(st&&st.tasot)){hideDrawer();panel.hidden=true}
   });
   function open(){
     build(); panel.hidden=false;
     try{history.pushState({tasot:1},"")}catch(e){}
-    loadHist();
+    if(!hist.length&&!cid)render();
+    loadAll().catch(function(){});
     setTimeout(function(){var i=$("tsin");if(i)i.focus()},50);
   }
   function entry(){
