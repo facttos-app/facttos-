@@ -6352,6 +6352,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 #tspan .tsh .tsn{flex:1;min-width:0;display:flex;flex-direction:column}
 #tspan .tsh .tsn b{font-size:17px}
 #tspan .tsh .tsn small{font-size:12px;color:var(--mute,#7A6C93)}
+#tspan .tsback{border:0;background:none;color:var(--ink,#1E1033);font-size:30px;line-height:1;padding:4px 10px 4px 2px;min-width:44px;min-height:44px;cursor:pointer}
 #tspan .tsnew{border:1px solid var(--line,#E5D9F2);background:none;color:var(--ink,#1E1033);border-radius:14px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
 #tspan .tsx{border:0;background:none;color:var(--ink,#1E1033);font-size:26px;line-height:1;padding:6px 10px;cursor:pointer}
 #tsmsgs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;gap:8px}
@@ -6359,7 +6360,6 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 #tsmsgs .tsm.u{align-self:flex-end;background:var(--me,#7B2FF7);color:var(--me-ink,#fff);border-bottom-right-radius:4px}
 #tsmsgs .tsm.b{align-self:flex-start;background:var(--them,#fff);color:var(--ink,#1E1033);border:1px solid var(--line,#E5D9F2);border-bottom-left-radius:4px}
 #tsmsgs .tsm.e{align-self:flex-start;background:#FFE9EE;color:#8A1538;border:1px solid #F5B5C5}
-#tsnote{font-size:12px;color:var(--mute,#7A6C93);text-align:center;padding:0 14px 6px}
 #tsform{display:flex;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel,#fff);border-top:1px solid var(--line,#E5D9F2)}
 #tsin{flex:1;min-width:0;border:1px solid var(--line,#E5D9F2);border-radius:20px;background:var(--input,#F1EAF9);color:var(--ink,#1E1033);padding:10px 14px;font:inherit;font-size:16px;resize:none;max-height:120px}
 #tssend{border:0;border-radius:20px;background:var(--me,#7B2FF7);color:#fff;padding:0 16px;font:inherit;font-weight:700;cursor:pointer}
@@ -6449,15 +6449,15 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     panel=document.createElement("div");
     panel.id="tspan"; panel.hidden=true;
     panel.innerHTML=
-      '<div class="tsh"><div class="tsav" aria-hidden="true">🤖</div>'+
+      '<div class="tsh"><button class="tsback" id="tsback" type="button" aria-label="Retour aux conversations">←</button><div class="tsav" aria-hidden="true">🤖</div>'+
       '<div class="tsn"><b>TASOT</b><small>Assistant FACTYOS</small></div>'+
       '<button class="tsnew" id="tsnew" type="button">Nouvelle</button><button class="tsx" id="tsclose" type="button" aria-label="Fermer TASOT">×</button></div>'+
       '<div id="tsmsgs"></div>'+
-      '<div id="tsnote">TASOT est une IA, il peut se tromper. La discussion est gardée sur ton téléphone. N\'envoie pas d\'informations personnelles.</div>'+
       '<form id="tsform"><textarea id="tsin" rows="1" maxlength="2000" placeholder="Pose ta question à TASOT" aria-label="Question pour TASOT"></textarea>'+
       '<button id="tssend" type="submit">Envoyer</button></form>';
     document.body.appendChild(panel);
-    $("tsclose").onclick=function(){panel.hidden=true};
+    $("tsclose").onclick=closePanel;
+    $("tsback").onclick=closePanel;
     $("tsnew").onclick=function(){
       if(busy)return;
       if(confirm("Effacer cette discussion avec TASOT et en commencer une nouvelle ?")){hist=[];save();render()}
@@ -6465,8 +6465,16 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     $("tsform").addEventListener("submit",function(ev){ev.preventDefault();send()});
     $("tsin").addEventListener("input",function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,120)+"px"});
   }
+  function closePanel(){
+    if(!panel||panel.hidden)return;
+    if(history.state&&history.state.tasot)history.back();else panel.hidden=true;
+  }
+  window.addEventListener("popstate",function(){
+    if(panel&&!panel.hidden&&!(history.state&&history.state.tasot))panel.hidden=true;
+  });
   function open(){
     build(); panel.hidden=false;
+    try{history.pushState({tasot:1},"")}catch(e){}
     loadHist();
     setTimeout(function(){var i=$("tsin");if(i)i.focus()},50);
   }
