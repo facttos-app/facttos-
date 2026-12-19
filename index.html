@@ -6367,10 +6367,10 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 #tsatt .tschip button{border:0;background:none;color:var(--ink,#1E1033);font-size:18px;line-height:1;padding:0 6px;cursor:pointer}
 #tsform{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel,#fff);border-top:1px solid var(--line,#E5D9F2)}
 #tsatt:not([hidden])+#tsform{border-top:0}
-#tsclip{border:0;background:var(--input,#F1EAF9);color:var(--ink,#1E1033);border-radius:50%;width:42px;height:42px;font-size:20px;flex:none;cursor:pointer}
+#tsclip,#tscam{border:0;background:var(--input,#F1EAF9);color:var(--ink,#1E1033);border-radius:50%;width:42px;height:42px;font-size:20px;flex:none;cursor:pointer}
 #tsin{flex:1;min-width:0;border:1px solid var(--line,#E5D9F2);border-radius:20px;background:var(--input,#F1EAF9);color:var(--ink,#1E1033);padding:10px 14px;font:inherit;font-size:16px;resize:none;max-height:120px}
 #tssend{border:0;border-radius:20px;background:var(--me,#7B2FF7);color:#fff;padding:0 16px;min-height:42px;font:inherit;font-weight:700;cursor:pointer}
-#tssend:disabled,#tsclip:disabled{opacity:.5}
+#tssend:disabled,#tsclip:disabled,#tscam:disabled{opacity:.5}
 </style>
 <script>
 (function(){
@@ -6495,13 +6495,13 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       add("e","Impossible de lire « "+name+" ». Réessaie avec un autre fichier.");
     }
   }
-  async function onPick(){
-    var inp=$("tsfile"), files=Array.prototype.slice.call(inp.files||[]);
+  async function onPick(ev){
+    var inp=ev.target, files=Array.prototype.slice.call(inp.files||[]);
     inp.value="";
     if(!files.length)return;
-    $("tsclip").disabled=true;
+    $("tsclip").disabled=true; $("tscam").disabled=true;
     for(var i=0;i<files.length;i++){await addFile(files[i])}
-    $("tsclip").disabled=false;
+    $("tsclip").disabled=false; $("tscam").disabled=false;
     renderAtt();
   }
 
@@ -6534,7 +6534,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     if(!q&&!pending.length)return;
     if(!navigator.onLine){add("e","Tu es hors connexion. TASOT a besoin d'internet.");return}
     var items=pending.slice();
-    busy=true; $("tssend").disabled=true; $("tsclip").disabled=true;
+    busy=true; $("tssend").disabled=true; $("tsclip").disabled=true; $("tscam").disabled=true;
     var names=items.map(function(p){return p.name}).join(", ");
     var shown=(items.length?"📎 "+names+(q?"\n":""):"")+q;
     var cur={role:"user",text:shown,mtext:q||"Explique-moi le contenu de ce document et dis-moi ce qu'on me demande de faire."};
@@ -6559,7 +6559,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       inp.value=q; pending=items; renderAtt();
     }
     $("tsmsgs").scrollTop=$("tsmsgs").scrollHeight;
-    busy=false; $("tssend").disabled=false; $("tsclip").disabled=false; inp.focus();
+    busy=false; $("tssend").disabled=false; $("tsclip").disabled=false; $("tscam").disabled=false; inp.focus();
   }
 
   /* ---------- écran TASOT ---------- */
@@ -6573,7 +6573,9 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       '<button class="tsnew" id="tsnew" type="button">Nouvelle</button><button class="tsx" id="tsclose" type="button" aria-label="Fermer TASOT">×</button></div>'+
       '<div id="tsmsgs"></div>'+
       '<div id="tsatt" hidden></div>'+
-      '<form id="tsform"><button id="tsclip" type="button" aria-label="Joindre une photo, un PDF ou un document Word">📎</button>'+
+      '<form id="tsform"><button id="tscam" type="button" aria-label="Prendre une photo avec l\'appareil photo">📷</button>'+
+      '<button id="tsclip" type="button" aria-label="Joindre une photo, un PDF ou un document Word">📎</button>'+
+      '<input id="tscamin" type="file" accept="image/*" capture="environment" hidden>'+
       '<input id="tsfile" type="file" multiple hidden accept="image/*,application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">'+
       '<textarea id="tsin" rows="1" maxlength="2000" placeholder="Pose ta question à TASOT" aria-label="Question pour TASOT"></textarea>'+
       '<button id="tssend" type="submit">Envoyer</button></form>';
@@ -6586,6 +6588,8 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     };
     $("tsclip").onclick=function(){$("tsfile").click()};
     $("tsfile").addEventListener("change",onPick);
+    $("tscam").onclick=function(){$("tscamin").click()};
+    $("tscamin").addEventListener("change",onPick);
     $("tsform").addEventListener("submit",function(ev){ev.preventDefault();send()});
     $("tsin").addEventListener("input",function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,120)+"px"});
   }
