@@ -6397,6 +6397,8 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   }
   function friendly(m,status){
     m=String(m||"").toLowerCase();
+    if(m.indexOf("limite_quotidienne")>=0)
+      return "Tu as atteint la limite de questions pour aujourd'hui. TASOT sera de nouveau disponible demain.";
     if(status===413||m.indexOf("too large")>=0||m.indexOf("entity")>=0||m.indexOf("trop lourd")>=0)
       return "Le fichier est trop lourd. Envoie un fichier de moins de 4 Mo (ou une photo à la place).";
     if(m.indexOf("high demand")>=0||m.indexOf("quota")>=0||m.indexOf("429")>=0||m.indexOf("overloaded")>=0)
