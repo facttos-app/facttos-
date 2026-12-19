@@ -6621,6 +6621,74 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 })();
 </script>
 <!-- ===== Fin TASOT ===== -->
+<!-- ===== Installation de FACTYOS (message d'accueil) ===== -->
+<style>
+#insbar{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:99980;width:min(280px,calc(100% - 90px));background:var(--panel,#fff);color:var(--ink,#1E1033);border:1px solid var(--line,#E5D9F2);border-radius:18px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px}
+#insbar b{font-size:15px;display:block}
+#insbar p{margin:2px 0 0;font-size:13px;line-height:1.35;color:var(--mute,#7A6C93)}
+#insbar .insyes{border:0;background:var(--me,#7B2FF7);color:#fff;font:inherit;font-weight:700;min-height:44px;border-radius:22px;padding:0 16px;cursor:pointer}
+#insbar .insyes:disabled{opacity:.6}
+</style>
+<script>
+(function(){
+  var PEND="factyos_install_pending", DONE="factyos_installed";
+  var dp=null, shown=false, since=0;
+  var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+  function standalone(){
+    return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+  }
+  function loggedIn(){var a=document.getElementById("app");return !!a&&!a.hidden}
+  function eligible(){return !standalone()&&ls(DONE)!=="1"&&(!!dp||isIOS||ls(PEND)==="1")}
+  function remove(){var b=document.getElementById("insbar");if(b)b.remove()}
+  function manual(){
+    return isIOS
+      ?"Appuie sur le bouton Partager (le carré avec une flèche) en bas de Safari, puis sur « Sur l'écran d'accueil »."
+      :"Appuie sur le menu ⋮ de ton navigateur, puis sur « Installer l'application » ou « Ajouter à l'écran d'accueil ».";
+  }
+  function show(){
+    if(shown||document.getElementById("insbar"))return;
+    shown=true; ls(PEND,"1");
+    var bar=document.createElement("div");
+    bar.id="insbar";
+    bar.innerHTML='<div><b>Bienvenue sur FACTYOS !</b><p id="instxt"></p></div>';
+    var txt=bar.querySelector("#instxt");
+    txt.textContent=(isIOS&&!dp)
+      ?"Pour installer FACTYOS : "+manual().charAt(0).toLowerCase()+manual().slice(1)
+      :"Installe l'application pour la retrouver facilement et recevoir tes notifications.";
+    if(!(isIOS&&!dp)){
+      var yes=document.createElement("button");
+      yes.type="button"; yes.className="insyes"; yes.id="insyes";
+      yes.textContent="📲 Installer FACTYOS";
+      yes.onclick=async function(){
+        if(!dp){txt.textContent=manual();return}
+        yes.disabled=true;
+        try{
+          dp.prompt();
+          var r=await dp.userChoice;
+          if(r&&r.outcome==="accepted"){dp=null;return}
+        }catch(e){}
+        dp=null; yes.disabled=false;
+        txt.textContent=manual();
+      };
+      bar.appendChild(yes);
+    }
+    document.body.appendChild(bar);
+  }
+  function check(){
+    if(standalone()){remove();ls(PEND,null);return}
+    if(ls(DONE)==="1"){remove();return}
+    if(shown)return;
+    if(!eligible()||!loggedIn()){since=0;return}
+    if(!since){since=Date.now();return}
+    if(Date.now()-since>=3000)show();
+  }
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e});
+  window.addEventListener("appinstalled",function(){dp=null;ls(DONE,"1");ls(PEND,null);remove()});
+  setInterval(check,1000);
+})();
+</script>
+<!-- ===== Fin installation ===== -->
 <script src="push.js"></script>
 </body>
 </html>
