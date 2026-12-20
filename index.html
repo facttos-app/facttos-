@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FACTYOS</title>
+<title>FACTOS BEN</title>
 <link rel="manifest" href="manifest.json?v=2">
 <meta name="theme-color" content="#7B2FF7">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="FACTYOS">
+<meta name="apple-mobile-web-app-title" content="FACTOS BEN">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" href="favicon-v2-48.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
@@ -24,8 +24,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible{outline:2px solid var(--me);outline-offset:2px}
 [hidden]{display:none!important}
 .logo{font-weight:800;font-size:30px;letter-spacing:-.05em;line-height:1;padding:2px 4px 6px 0;background:linear-gradient(90deg,var(--me),#FF4D8D);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;display:inline-block}
-.logo i{font-style:normal;position:relative;display:inline-block}
-.logo i::after{content:"";position:absolute;left:1px;right:3px;bottom:-3px;height:4px;border-radius:2px;background:#FF4D8D}
+.logo i{font-style:normal;position:relative;display:inline;color:#FF4D8D;-webkit-text-fill-color:#FF4D8D;background:none}
+
 .auth{display:grid;place-items:center;min-height:100%;padding:20px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;width:min(400px,100%)}
 .card p{color:var(--mute);margin:6px 0 16px}
@@ -386,7 +386,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
 
 <section class="auth" id="auth" hidden>
   <div class="card">
-    <div class="logo" aria-label="FACTYOS">FAC<i>TY</i>OS</div>
+    <div class="logo" aria-label="FACTOS BEN">FAC<i>TOS</i> BEN</div>
     <p id="sub">Connecte-toi pour retrouver tes conversations.</p>
     <form id="af">
       <input class="field" id="an" placeholder="Ton prénom ou pseudo" maxlength="30" autocomplete="nickname" hidden>
@@ -403,7 +403,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
 
 <div id="mnt" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;text-align:center">
   <div>
-    <div class="logo" aria-label="FACTYOS">FAC<i>TY</i>OS</div>
+    <div class="logo" aria-label="FACTOS BEN">FAC<i>TOS</i> BEN</div>
     <h2>Maintenance en cours</h2>
     <p id="mntm" style="color:var(--mute)"></p>
     <button class="send" id="mntr" type="button">Réessayer</button>
@@ -415,7 +415,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
   <aside class="side">
     <div id="ann" hidden style="background:#FF4D8D;color:#fff;padding:8px 38px 8px 12px;font-size:14px;position:relative"><span id="annt"></span><button id="annx" aria-label="Fermer l'annonce" style="position:absolute;right:6px;top:4px;color:#fff;font-size:18px;padding:4px 8px">✕</button></div>
     <div id="offb" class="offb" hidden>📴 Hors connexion : tu consultes les messages enregistrés sur ce téléphone.</div>
-    <div class="brand"><div class="logo" aria-label="FACTYOS">FAC<i>TY</i>OS</div>
+    <div class="brand"><div class="logo" aria-label="FACTOS BEN">FAC<i>TOS</i> BEN</div>
       <div class="tools"><button class="icon-btn" id="fbtn" aria-label="Formation">🎓</button><button class="icon-btn" id="menu" aria-label="Menu">⋮</button><button id="out" hidden aria-label="Se déconnecter"></button></div></div>
     <div class="me-line" id="who"></div>
     <div id="sbar">
@@ -438,7 +438,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
       <button type="button" class="prow" id="pfr"><span class="pi">👥</span><span class="pt2"><b>Gérer mes amis</b><small>Voir et retirer un ami</small></span><span class="pe">›</span></button>
       <button type="button" class="prow" id="psb"><span class="pi">⚙</span><span class="pt2"><b>Paramètres du compte</b><small>Recherche, confirmations de lecture, déconnexion, suppression</small></span><span class="pe">›</span></button>
       <a href="confidentialite.html" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:14px;color:var(--me);font-size:14px">Confidentialité et conditions</a>
-      <p class="mute" style="text-align:center;margin:10px 0 24px">FACTYOS · version 42</p>
+      <p class="mute" style="text-align:center;margin:10px 0 24px">FACTOS BEN · version 42</p>
     </div>
     <button class="fab" id="new" aria-label="Nouvelle conversation">＋</button>
     </div>
@@ -671,7 +671,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
 
 <dialog id="sug">
   <h2>Envoyer une suggestion</h2>
-  <p style="color:var(--mute);margin:0 0 10px">Ton idée est envoyée uniquement au concepteur de FACTYOS.</p>
+  <p style="color:var(--mute);margin:0 0 10px">Ton idée est envoyée uniquement au concepteur de FACTOS BEN.</p>
   <textarea class="field" id="sgt" maxlength="2000" rows="5" placeholder="Décris ton idée ou ta remarque…" style="resize:vertical"></textarea>
   <p class="mute" id="sgn" style="text-align:right;margin:4px 0 10px;font-size:12px">0 / 2000</p>
   <p class="msg" id="sgm" hidden></p>
@@ -755,7 +755,7 @@ function cropSquare(file,size,q){
 }
 
 /* ---- Connexion / inscription ---- */
-function mode(s){signup=s;$("an").hidden=!s;$("an").required=s;$("ab").textContent=s?"Créer mon compte":"Se connecter";$("at").textContent=s?"Déjà un compte ? Se connecter":"Pas de compte ? Créer un compte";$("sub").textContent=s?"Crée ton compte FACTYOS en quelques secondes.":"Connecte-toi pour retrouver tes conversations.";$("ap").autocomplete=s?"new-password":"current-password";$("forgot").hidden=s;say($("am"),"")}
+function mode(s){signup=s;$("an").hidden=!s;$("an").required=s;$("ab").textContent=s?"Créer mon compte":"Se connecter";$("at").textContent=s?"Déjà un compte ? Se connecter":"Pas de compte ? Créer un compte";$("sub").textContent=s?"Crée ton compte FACTOS BEN en quelques secondes.":"Connecte-toi pour retrouver tes conversations.";$("ap").autocomplete=s?"new-password":"current-password";$("forgot").hidden=s;say($("am"),"")}
 $("at").onclick=function(){mode(!signup)};
 $("af").onsubmit=async function(e){
   e.preventDefault();say($("am"),"");$("ab").disabled=true;
@@ -857,7 +857,7 @@ function renderList(){
   });
   var msg="";
   if(!rows.length){
-    if(!convs.length)msg='<div>Aucune conversation.<br>Voici les personnes de FACTYOS :<br>écris-leur ou envoie-leur une invitation.<br><br><button class="send" data-go-people="1">Voir les personnes</button></div>';
+    if(!convs.length)msg='<div>Aucune conversation.<br>Voici les personnes de FACTOS BEN :<br>écris-leur ou envoie-leur une invitation.<br><br><button class="send" data-go-people="1">Voir les personnes</button></div>';
     else if(q)msg="Aucun résultat.";
     else if(filt==="unread")msg="Aucune conversation non lue.";
     else if(filt==="fav")msg="Aucun favori.<br>Appuie longuement sur une conversation pour l'ajouter.";
@@ -1396,7 +1396,7 @@ async function startRec(c){
   if(!navigator.mediaDevices||!window.MediaRecorder){alert("L'enregistrement audio n'est pas disponible sur ce téléphone.");return}
   var stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
-  catch(e){alert("Autorise le micro pour FACTYOS dans les réglages du navigateur, puis réessaie.");return}
+  catch(e){alert("Autorise le micro pour FACTOS BEN dans les réglages du navigateur, puis réessaie.");return}
   var mime=recMime(),mr;
   try{mr=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000})}
   catch(e){mr=new MediaRecorder(stream)}
@@ -1584,7 +1584,7 @@ async function handlePicked(c,f){
 }
 async function sendVideoFile(c,f){
   if(offlineMode){alert("Envoi de vidéo impossible hors connexion.");return}
-  if(f.size>16*1024*1024){alert("Vidéo trop lourde ("+(f.size/1048576).toFixed(1).replace(".",",")+" Mo). Maximum : 16 Mo. Choisis une vidéo plus courte, ou utilise « Filmer » dans FACTYOS.");return}
+  if(f.size>16*1024*1024){alert("Vidéo trop lourde ("+(f.size/1048576).toFixed(1).replace(".",",")+" Mo). Maximum : 16 Mo. Choisis une vidéo plus courte, ou utilise « Filmer » dans FACTOS BEN.");return}
   var pic=$("pic");if(pic){pic.textContent="⏳";pic.disabled=true}
   var url=URL.createObjectURL(f),v=document.createElement("video"),secs=0,thumb=null;
   try{
@@ -1629,7 +1629,7 @@ async function camStart(){
   try{
     if(vrec.stream)vrec.stream.getTracks().forEach(function(t){t.stop()});
     vrec.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:vrec.facing,width:{ideal:640},height:{ideal:480}},audio:true});
-  }catch(e){alert("Autorise la caméra et le micro pour FACTYOS dans les réglages du navigateur, puis réessaie.");return false}
+  }catch(e){alert("Autorise la caméra et le micro pour FACTOS BEN dans les réglages du navigateur, puis réessaie.");return false}
   var v=$("vrv");v.controls=false;v.muted=true;v.removeAttribute("src");v.srcObject=vrec.stream;v.play().catch(function(){});
   vrec.phase="preview";drawCam();return true;
 }
@@ -1963,7 +1963,7 @@ function stkRender(tab){
   if(tab==="e")h+='<div class="emb em">'+EMO.map(function(e){return '<button type="button" data-e="'+e+'">'+e+'</button>'}).join("")+'</div>';
   else{
     var pb=function(id,lab,inner){return '<button type="button" data-p="'+id+'" class="'+(STK.pack===id?"on":"")+'" aria-label="'+lab+'">'+inner+'</button>'};
-    h+='<div class="skg" id="skg"></div><div class="stp" id="stp">'+pb("r","Récents","🕒")+pb("s","Favoris","⭐")+pb("m","Mes stickers","👤")+pb("f","Stickers FACTYOS",'<img src="'+stkUrl(STK_FACTYOS[0])+'" alt="">')+'</div>';
+    h+='<div class="skg" id="skg"></div><div class="stp" id="stp">'+pb("r","Récents","🕒")+pb("s","Favoris","⭐")+pb("m","Mes stickers","👤")+pb("f","Stickers FACTOS BEN",'<img src="'+stkUrl(STK_FACTYOS[0])+'" alt="">')+'</div>';
   }
   p.innerHTML=h;
   if(tab==="s")stkGrid();
@@ -2082,7 +2082,7 @@ function stkChooser(){
 /* -- écran d'un sticker reçu -- */
 var SK={path:"",m:null};
 function skInfo(m){
-  if(STK_FACTYOS.indexOf(m.sticker_path)>=0)return "Pack FACTYOS · animé";
+  if(STK_FACTYOS.indexOf(m.sticker_path)>=0)return "Pack FACTOS BEN · animé";
   return (stkIsAnim(m.sticker_path)?"Sticker animé · ":"")+"Envoyé par "+(m.sender_id===me.id?"toi":(names[m.sender_id]||"un membre"));
 }
 function skRows(){
@@ -3116,7 +3116,7 @@ async function showCert(cid){
   if(r.error||!r.data){alert("Attestation indisponible.");return}
   certData=r.data;
   var d=new Date(certData.completed_at).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
-  $("ceb").innerHTML='<div class="cert"><div class="cert-lg">FACTYOS</div><div class="cert-t">Attestation de suivi</div><p>décernée à</p><div class="cert-n">'+esc(certData.name)+'</div><p>pour avoir suivi et terminé la formation</p><div class="cert-c">« '+esc(certData.title)+' »</div><p>le '+esc(d)+'</p><div class="cert-k">Code de vérification : <b>'+esc(certData.code)+'</b></div></div>';
+  $("ceb").innerHTML='<div class="cert"><div class="cert-lg">FACTOS BEN</div><div class="cert-t">Attestation de suivi</div><p>décernée à</p><div class="cert-n">'+esc(certData.name)+'</div><p>pour avoir suivi et terminé la formation</p><div class="cert-c">« '+esc(certData.title)+' »</div><p>le '+esc(d)+'</p><div class="cert-k">Code de vérification : <b>'+esc(certData.code)+'</b></div></div>';
   $("ce").showModal();
 }
 $("cecl").onclick=function(){$("ce").close()};
@@ -3125,7 +3125,7 @@ $("cedl").onclick=function(){
   var W=1200,H=850,cv=document.createElement("canvas");cv.width=W;cv.height=H;
   var x=cv.getContext("2d"),g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#7B2FF7");g.addColorStop(1,"#FF4D8D");
   x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle="#fff";x.fillRect(30,30,W-60,H-60);
-  x.textAlign="center";x.fillStyle="#7B2FF7";x.font="bold 54px sans-serif";x.fillText("FACTYOS",W/2,120);
+  x.textAlign="center";x.fillStyle="#7B2FF7";x.font="bold 54px sans-serif";x.fillText("FACTOS BEN",W/2,120);
   x.fillStyle="#1E1033";x.font="bold 40px sans-serif";x.fillText("ATTESTATION DE SUIVI",W/2,200);
   x.font="28px sans-serif";x.fillStyle="#555";x.fillText("décernée à",W/2,290);
   x.fillStyle="#1E1033";x.font="bold 64px sans-serif";x.fillText(certData.name,W/2,380,W-160);
@@ -3134,9 +3134,9 @@ $("cedl").onclick=function(){
   var d=new Date(certData.completed_at).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
   x.fillStyle="#555";x.font="28px sans-serif";x.fillText("le "+d,W/2,640);
   x.font="24px sans-serif";x.fillText("Code de vérification : "+certData.code,W/2,740);
-  x.font="20px sans-serif";x.fillStyle="#999";x.fillText("Attestation de suivi délivrée par FACTYOS, sans valeur de diplôme officiel.",W/2,790);
+  x.font="20px sans-serif";x.fillStyle="#999";x.fillText("Attestation de suivi délivrée par FACTOS BEN, sans valeur de diplôme officiel.",W/2,790);
   cv.toBlob(function(b){
-    var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="attestation-factyos.png";
+    var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="attestation-factos-ben.png";
     document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
   },"image/png");
 };
@@ -3408,7 +3408,7 @@ async function loadDirectory(reset){
     var d=r.data||[];
     dirOff+=d.length;if(d.length<30)dirEnd=true;
     await loadAvatars(d.map(function(x){return x.id}));
-    var h=(reset?'<h3 class="fh">Personnes sur FACTYOS</h3>':'')+d.map(personRow).join("");
+    var h=(reset?'<h3 class="fh">Personnes sur FACTOS BEN</h3>':'')+d.map(personRow).join("");
     if(reset&&!d.length)h+='<p class="mute">Personne d\'autre pour l\'instant.</p>';
     if(!dirEnd)h+='<button type="button" class="send" id="dmore">Voir plus</button>';
     box.insertAdjacentHTML("beforeend",h);
@@ -3616,7 +3616,7 @@ async function exportChat(c){
     return "["+ds+"] "+who+" : "+t;
   });
   var txt="Discussion « "+title(c)+" » · exportée le "+new Date().toLocaleDateString("fr-FR")+"\n\n"+lines.join("\n");
-  var file=new File([txt],"Discussion FACTYOS - "+title(c).replace(/[\\\/:*?"<>|]/g,"")+".txt",{type:"text/plain"});
+  var file=new File([txt],"Discussion FACTOS BEN - "+title(c).replace(/[\\\/:*?"<>|]/g,"")+".txt",{type:"text/plain"});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:file.name});return}}
   catch(e){if(e&&e.name==="AbortError")return}
   var a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;
@@ -6337,7 +6337,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     var box=mk("div");box.id="fxanbox";
     box.appendChild(mk("hr")).className="fxsep";
     var h2=mk("h3",null,"\uD83D\uDCE2 Annonce à tous");h2.className="fxh";box.appendChild(h2);
-    var cap=mk("p",null,"Le message arrive dans la boîte de chaque utilisateur, au nom de FACTYOS. Ton nom n'apparaît pas.");cap.className="fxcap";box.appendChild(cap);
+    var cap=mk("p",null,"Le message arrive dans la boîte de chaque utilisateur, au nom de FACTOS BEN. Ton nom n'apparaît pas.");cap.className="fxcap";box.appendChild(cap);
     var ta=mk("textarea","resize:none;min-height:96px");
     ta.id="fxan";ta.className="field";ta.rows=4;ta.maxLength=4000;
     ta.placeholder="Écris ton annonce (nouvelle fonction, information…)";
@@ -6396,7 +6396,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     if(obs)obs.disconnect();
     bar.setAttribute("data-fxro","1");
     bar.innerHTML="";
-    bar.appendChild(mk("span","color:var(--mute,#7A6C93);font-size:14px","Message officiel de FACTYOS : vous ne pouvez pas répondre ici."));
+    bar.appendChild(mk("span","color:var(--mute,#7A6C93);font-size:14px","Message officiel de FACTOS BEN : vous ne pouvez pas répondre ici."));
     if(obs)obs.observe(chat,{childList:true,subtree:true});
   }
   function sched(){if(!raf)raf=requestAnimationFrame(paintDm)}
@@ -6530,7 +6530,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   function render(){
     var box=$("tsmsgs"); if(!box)return;
     box.innerHTML="";
-    add("b","Bonjour, je suis TASOT, l'assistant de FACTYOS. Pose-moi ta question, ou envoie-moi une photo, un PDF ou un document Word (épreuve, sujet, leçon…).");
+    add("b","Bonjour, je suis TASOT, l'assistant de FACTOS BEN. Pose-moi ta question, ou envoie-moi une photo, un PDF ou un document Word (épreuve, sujet, leçon…).");
     hist.forEach(function(m){add(m.role==="user"?"u":"b",m.text)});
     box.scrollTop=box.scrollHeight;
   }
@@ -6860,7 +6860,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       wait.textContent=answered||"Désolé, je n'ai pas de réponse.";
     }catch(e){
       wait.className="tsm e";
-      if(e.status===401)wait.textContent="Ta connexion a expiré. Ferme puis rouvre FACTYOS, puis réessaie.";
+      if(e.status===401)wait.textContent="Ta connexion a expiré. Ferme puis rouvre FACTOS BEN, puis réessaie.";
       else wait.textContent=friendly(e.message,e.status);
       inp.value=q; pending=items; renderAtt();
     }
@@ -6886,7 +6886,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     panel.id="tspan"; panel.hidden=true;
     panel.innerHTML=
       '<div class="tsh"><button class="tsback" id="tsback" type="button" aria-label="Retour aux conversations">←</button><div class="tsav" aria-hidden="true">🤖</div>'+
-      '<div class="tsn"><b>TASOT</b><small>Assistant FACTYOS</small></div>'+
+      '<div class="tsn"><b>TASOT</b><small>Assistant FACTOS BEN</small></div>'+
       '<button class="tsic" id="tsnew" type="button" aria-label="Nouvelle discussion">＋</button>'+
       '<button class="tsic" id="tshist" type="button" aria-label="Historique des discussions">☰</button>'+
       '<button class="tsx" id="tsclose" type="button" aria-label="Fermer TASOT">×</button></div>'+
@@ -6950,7 +6950,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     if(!sbar||!sbar.parentNode)return;
     var b=document.createElement("button");
     b.type="button"; b.id="tsrow";
-    b.innerHTML='<span class="tsav" aria-hidden="true">🤖</span><span class="tst"><b>TASOT</b><small>Assistant FACTYOS · Pose ta question</small></span>';
+    b.innerHTML='<span class="tsav" aria-hidden="true">🤖</span><span class="tst"><b>TASOT</b><small>Assistant FACTOS BEN · Pose ta question</small></span>';
     b.onclick=open;
     sbar.parentNode.insertBefore(b,sbar.nextSibling);
   }
@@ -6989,15 +6989,15 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     shown=true; ls(PEND,"1");
     var bar=document.createElement("div");
     bar.id="insbar";
-    bar.innerHTML='<div><b>Bienvenue sur FACTYOS !</b><p id="instxt"></p></div>';
+    bar.innerHTML='<div><b>Bienvenue sur FACTOS BEN !</b><p id="instxt"></p></div>';
     var txt=bar.querySelector("#instxt");
     txt.textContent=(isIOS&&!dp)
-      ?"Pour installer FACTYOS : "+manual().charAt(0).toLowerCase()+manual().slice(1)
+      ?"Pour installer FACTOS BEN : "+manual().charAt(0).toLowerCase()+manual().slice(1)
       :"Installe l'application pour la retrouver facilement et recevoir tes notifications.";
     if(!(isIOS&&!dp)){
       var yes=document.createElement("button");
       yes.type="button"; yes.className="insyes"; yes.id="insyes";
-      yes.textContent="📲 Installer FACTYOS";
+      yes.textContent="📲 Installer FACTOS BEN";
       yes.onclick=async function(){
         if(!dp){txt.textContent=manual();return}
         yes.disabled=true;
