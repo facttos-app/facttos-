@@ -629,7 +629,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
 
 <dialog id="adp" style="width:min(560px,96vw)">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 id="apt" style="margin:0">Signalements</h2><span style="display:flex;gap:8px"><button class="icon-btn" id="stb" aria-label="Maintenance et annonces" style="width:auto;padding:0 12px;font-size:14px">Réglages</button><button class="icon-btn" id="apc" aria-label="Fermer">✕</button></span></div>
-  <div class="atabs" id="atabs"><button type="button" class="on" data-v="rep">Signalements</button><button type="button" data-v="stats">Statistiques</button><button type="button" data-v="users">Utilisateurs</button></div>
+  <div class="atabs" id="atabs"><button type="button" class="on" data-v="rep">Signalements</button><button type="button" data-v="stats">Statistiques</button><button type="button" data-v="users">Utilisateurs</button><button type="button" data-v="sugg">Suggestions</button></div>
   <div id="apl" style="max-height:66vh;overflow-y:auto"></div>
 </dialog>
 
@@ -669,6 +669,15 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
   <div class="act"><button type="button" id="racl" style="padding:10px 14px">Fermer</button></div>
 </dialog>
 
+<dialog id="sug">
+  <h2>Envoyer une suggestion</h2>
+  <p style="color:var(--mute);margin:0 0 10px">Ton idée est envoyée uniquement au concepteur de FACTYOS.</p>
+  <textarea class="field" id="sgt" maxlength="2000" rows="5" placeholder="Décris ton idée ou ta remarque…" style="resize:vertical"></textarea>
+  <p class="mute" id="sgn" style="text-align:right;margin:4px 0 10px;font-size:12px">0 / 2000</p>
+  <p class="msg" id="sgm" hidden></p>
+  <div class="act"><button type="button" id="sgc" style="padding:10px 14px">Fermer</button><button class="send" id="sgs" type="button" style="padding:10px 14px">Envoyer</button></div>
+</dialog>
+
 <dialog id="pw">
   <form id="pf">
     <h2>Nouveau mot de passe</h2>
@@ -684,6 +693,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
   <p id="ace" style="color:var(--mute);margin:0 0 14px;overflow-wrap:anywhere"></p>
   <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px;font-size:14px"><input type="checkbox" id="acs"> Apparaître dans la recherche de personnes</label>
   <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px;font-size:14px"><input type="checkbox" id="acr"> Confirmations de lecture (✓✓)</label>
+  <button class="full" id="sugo" type="button" style="padding:12px;border:1px solid var(--line);border-radius:12px;font-weight:600;margin-bottom:10px">💡 Envoyer une suggestion</button>
   <button class="send full" id="alo" type="button" style="margin-bottom:10px">Se déconnecter</button>
   <button class="full" id="ads" type="button" style="padding:12px;border:1px solid #D6336C;border-radius:12px;color:#D6336C;font-weight:600">Supprimer mon compte</button>
   <div id="adbox" hidden style="margin-top:12px">
@@ -2371,7 +2381,21 @@ async function openPanel(){
   if(!$("adp").open)$("adp").showModal();
   if(apv==="stats"){loadStats();return}
   if(apv==="users"){loadUsers();return}
+  if(apv==="sugg"){loadSuggestions();return}
   try{renderReports(await fetchReports())}catch(e){$("apl").innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+async function loadSuggestions(){
+  $("apt").textContent="Suggestions";
+  var r=await sb.rpc("admin_suggestions");
+  if(r.error){$("apl").innerHTML='<div class="empty">'+esc(r.error.message)+'</div>';return}
+  var d=r.data||[];
+  if(!d.length){$("apl").innerHTML='<div class="empty">Aucune suggestion pour le moment.</div>';return}
+  $("apl").innerHTML=d.map(function(x){
+    return '<div class="rep sug" data-sid="'+x.id+'" data-st="'+esc(x.status)+'">'
+      +'<div class="rh"><b>'+esc(x.name||"Compte supprimé")+'</b><small>'+new Date(x.created_at).toLocaleString("fr-FR")+'</small></div>'
+      +'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(x.text)+'</p>'
+      +'<div class="quote"><button type="button" data-a="sgmark">'+(x.status==="nouveau"?"Marquer lu":"Marquer nouveau")+'</button></div></div>';
+  }).join("");
 }
 $("atabs").onclick=function(e){
   var b=e.target.closest("button[data-v]");if(!b)return;
@@ -4048,6 +4072,12 @@ $("adminb").onclick=openPanel;
 $("apc").onclick=function(){$("adp").close();refreshBadge()};
 $("apl").onclick=async function(e){
   var b=e.target.closest("button[data-a]");if(!b)return;
+  if(b.dataset.a==="sgmark"){
+    var sc=b.closest(".sug"),sid=+sc.dataset.sid,ns=sc.dataset.st==="nouveau"?"lu":"nouveau";
+    var rs=await sb.rpc("admin_suggestion_mark",{sid:sid,new_status:ns});
+    if(rs.error){alert(rs.error.message);return}
+    loadSuggestions();return;
+  }
   if(b.dataset.a==="dlf"){downloadFile(b.dataset.p,b.dataset.n);return}
   if(b.dataset.a==="dels"){
     if(!confirm("Supprimer ce statut ?"))return;
@@ -4082,6 +4112,22 @@ function openRa(uid,m,cid){
   $("rad").value="";say($("ram"),"");$("ra").showModal();
 }
 $("racl").onclick=function(){$("ra").close()};
+$("sugo").onclick=function(){$("sgt").value="";$("sgn").textContent="0 / 2000";say($("sgm"),"");$("sug").showModal()};
+$("sgt").addEventListener("input",function(){$("sgn").textContent=this.value.length+" / 2000"});
+$("sgc").onclick=function(){$("sug").close()};
+$("sgs").onclick=async function(){
+  var t=$("sgt").value.trim();
+  if(!t){say($("sgm"),"Écris ta suggestion avant d'envoyer.");return}
+  $("sgs").disabled=true;
+  var r=await sb.from("suggestions").insert({text:t.slice(0,2000)});
+  $("sgs").disabled=false;
+  if(r.error){
+    say($("sgm"),/limite_suggestions/.test(r.error.message)?"Tu as atteint la limite de suggestions pour aujourd'hui. Réessaie demain.":"Impossible d'envoyer ta suggestion pour le moment.");
+    return;
+  }
+  say($("sgm"),"Merci, ta suggestion a été envoyée.",true);
+  setTimeout(function(){$("sug").close()},1200);
+};
 $("rago").onclick=async function(){
   if(!raT)return;
   var r=await sb.from("reports").insert({reported_user_id:raT.uid,status_id:raT.status?raT.status.id:null,message_id:raT.msg?raT.msg.id:null,conversation_id:raT.cid||null,reason:$("rar").value,details:$("rad").value.trim()||null});
