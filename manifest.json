@@ -1,7 +1,7 @@
 {
-  "name": "FACTYOS",
-  "short_name": "FACTYOS",
-  "description": "Messagerie FACTYOS",
+  "name": "FACTOS BEN",
+  "short_name": "FACTOS BEN",
+  "description": "Messagerie FACTOS BEN",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
