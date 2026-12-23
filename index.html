@@ -5088,7 +5088,7 @@ var PAGES=(function(){
     sd.addEventListener("click",function(e){if(e.target===sd)sd.close()});
     $("pgshok").onclick=async function(){
       var id=sd.dataset.post,b=this;b.disabled=true;
-      var r=await sb.rpc("page_share",{p_post:id,p_body:$("pgsht").value.trim()});
+      var shtxt=$("pgsht").value.trim();var shm=window.mentParamsFor?window.mentParamsFor("pgsht",shtxt):{p_mentions:null};var r=await sb.rpc("page_share",{p_post:id,p_body:shtxt,p_mentions:shm.p_mentions});
       b.disabled=false;
       if(r.error){alert(r.error.message);return}
       sd.close();toast("Publication partagée sur ton profil");
@@ -5323,7 +5323,7 @@ var PAGES=(function(){
         var u=await sb.storage.from("pages").upload(path,blob,{contentType:"image/jpeg"});
         if(u.error)throw u.error;
       }
-      var r=await sb.rpc("page_post",{p_page:st.pid,p_body:txt,p_image:path});
+      var pgm=window.mentParamsFor?window.mentParamsFor("pgtxt",txt):{p_mentions:null,p_all:false};var r=await sb.rpc("page_post",{p_page:st.pid,p_body:txt,p_image:path,p_mentions:pgm.p_mentions,p_all:pgm.p_all});
       if(r.error){if(path)sb.storage.from("pages").remove([path]);throw r.error}
       photoFile=null;
       st.busy=false;renderPage();return;
@@ -5428,7 +5428,7 @@ var PAGES=(function(){
         if(u.error)throw u.error;
         paths.push(path);
       }
-      var r=await sb.rpc("user_post_create",{p_body:txt,p_images:paths,p_bg:(paths.length?null:cs.bg),p_audience:cs.aud,p_mood:cs.mood||null,p_place:cs.place||null});
+      var upm=window.mentParamsFor?window.mentParamsFor("pgctx",txt):{p_mentions:null};var r=await sb.rpc("user_post_create",{p_body:txt,p_images:paths,p_bg:(paths.length?null:cs.bg),p_audience:cs.aud,p_mood:cs.mood||null,p_place:cs.place||null,p_mentions:upm.p_mentions});
       if(r.error)throw r.error;
       clearDraft();
       cs.urls.forEach(function(u2){try{URL.revokeObjectURL(u2)}catch(e){}});
@@ -5480,7 +5480,7 @@ var PAGES=(function(){
     if(!card)return;
     if(offlineMode){alert("Connexion internet nécessaire.");return}
     ensureUI();ensureComments();
-    cm.kind=card.dataset.sid?"user":"page";cm.id=card.dataset.sid||card.dataset.post;cm.card=card;
+    cm.kind=card.dataset.sid?"user":"page";window.__cmKind=cm.kind;cm.id=card.dataset.sid||card.dataset.post;cm.card=card;
     $("pgcml").innerHTML='<p class="mute">Chargement…</p>';
     $("pgcmt").value="";$("pgcmt").style.height="auto";
     $("pgcm").showModal();fitVV();
@@ -5510,7 +5510,7 @@ var PAGES=(function(){
     var ta=$("pgcmt"),txt=ta.value.trim();
     if(!txt||cm.busy)return;
     cm.busy=true;$("pgcms").disabled=true;
-    var r=await sb.rpc("post_comment_add",{p_kind:cm.kind,p_id:cm.id,p_body:txt});
+    var cmm=window.mentParamsFor?window.mentParamsFor("pgcmt",txt):{p_mentions:null,p_all:false};var r=await sb.rpc("post_comment_add",{p_kind:cm.kind,p_id:cm.id,p_body:txt,p_mentions:cmm.p_mentions,p_all:cmm.p_all});
     cm.busy=false;$("pgcms").disabled=false;
     if(r.error){alert(r.error.message);return}
     ta.value="";ta.style.height="auto";
@@ -6411,6 +6411,204 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 })();
 </script>
 <!-- ===== Fin des annonces FACTYOS ===== -->
+<!-- ===== Mentions @ et Notifications : FACTOS BEN ===== -->
+<style>
+#mentbx{position:fixed;z-index:99996;background:var(--panel,#fff);border:1px solid var(--line,#E5D9F2);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-height:230px;overflow-y:auto;display:none;min-width:200px;max-width:min(300px,calc(100vw - 20px))}
+#mentbx button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;font:inherit;font-size:15px;cursor:pointer;color:var(--ink,#1E1033)}
+#mentbx button:active{background:var(--input,#F1EAF9)}
+#nbell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;background:none;font-size:21px;cursor:pointer;color:var(--ink,#1E1033)}
+#nbell .nbdot{position:absolute;top:4px;right:4px;min-width:16px;height:16px;padding:0 3px;border-radius:9px;background:#FF4D8D;color:#fff;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center}
+#nbell .nbdot.on{display:flex}
+#ndlg{max-width:420px;width:94vw;border:0;border-radius:16px;padding:0;background:var(--panel,#fff);color:var(--ink,#1E1033)}
+#ndlg::backdrop{background:rgba(0,0,0,.4)}
+#ndlg .ndh{display:flex;align-items:center;gap:10px;padding:14px 14px 10px;border-bottom:1px solid var(--line,#E5D9F2)}
+#ndlg .ndh h2{margin:0;font-size:18px;flex:1}
+#ndlg .ndx{border:0;background:none;font-size:22px;cursor:pointer;color:var(--ink,#1E1033)}
+#ndl{max-height:60vh;overflow-y:auto;padding:4px}
+#ndl .ndrow{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--line,#E5D9F2);cursor:pointer;text-align:left;width:100%;background:none;border-left:0;border-right:0;border-top:0;font:inherit;color:var(--ink,#1E1033)}
+#ndl .ndrow.unread{background:var(--input,#F1EAF9)}
+#ndl .ndrow b{font-weight:700}
+#ndl .ndrow small{display:block;color:var(--mute,#7A6C93);font-size:12px;margin-top:2px}
+#ndl .ndem{padding:30px 16px;text-align:center;color:var(--mute,#7A6C93);font-size:14px}
+</style>
+<script>
+(function(){
+  function $(i){return document.getElementById(i)}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function sbc(){return window.FACTTOS&&window.FACTTOS.sb}
+
+  /* ---------- mentions @ dans les 4 champs : pgtxt, pgctx, pgsht, pgcmt ---------- */
+  var MENT={}, mentTimer=0, mentTok=0, curRows=[];
+  function mentSt(id){return MENT[id]||(MENT[id]={list:[],all:false})}
+  window.mentReset=function(id){MENT[id]={list:[],all:false}};
+  window.mentParamsFor=function(id,finalText){
+    var s=mentSt(id);
+    var t=String(finalText||"");
+    var mids=s.list.filter(function(p){return t.indexOf("@"+p.name)>=0}).map(function(p){return p.id});
+    var mall=!!s.all && t.indexOf("@tous")>=0;
+    window.mentReset(id);
+    return {p_mentions:mids.length?mids:null,p_all:mall};
+  };
+  function allowAllFor(id){
+    if(id==="pgtxt")return true;
+    if(id==="pgcmt")return window.__cmKind==="page";
+    return false;
+  }
+  function mentBox(){
+    var b=$("mentbx");
+    if(!b){
+      b=document.createElement("div");b.id="mentbx";
+      document.body.appendChild(b);
+      b.addEventListener("mousedown",function(e){e.preventDefault()});
+    }
+    return b;
+  }
+  function mentHide(){var b=$("mentbx");if(b)b.style.display="none"}
+  function onAtInput(ta){
+    var allowAll=allowAllFor(ta.id);
+    var pos=ta.selectionStart,v=ta.value.slice(0,pos);
+    var m=/(^|[\s(])@([^\s@]{0,30})$/.exec(v);
+    if(!m){mentHide();return}
+    var q=m[2];
+    clearTimeout(mentTimer);
+    var tok=++mentTok;
+    mentTimer=setTimeout(async function(){
+      var rows=[];
+      if(allowAll&&(q===""||"tous".indexOf(q.toLowerCase())===0))rows.push({id:"__all__",name:"Tous les abonnés de la page"});
+      if(q.length>=1&&sbc()){
+        try{
+          var r=await sbc().rpc("search_people",{q:q});
+          if(tok!==mentTok)return;
+          (r.data||[]).slice(0,8).forEach(function(x){rows.push({id:x.id,name:x.name})});
+        }catch(e){}
+      }
+      if(tok!==mentTok)return;
+      if(!rows.length){mentHide();return}
+      curRows=rows;
+      var box=mentBox();
+      box.innerHTML=rows.map(function(x,i){
+        return '<button type="button" data-mi="'+i+'">'+(x.id==="__all__"?"📣 ":"")+esc(x.name)+'</button>';
+      }).join("");
+      box.onclick=function(e){
+        var bt=e.target.closest("button[data-mi]");if(!bt)return;
+        applyMention(ta,curRows[+bt.dataset.mi]);
+        mentHide();
+      };
+      var rc=ta.getBoundingClientRect(),h=Math.min(rows.length*40+8,230);
+      box.style.left=Math.max(4,rc.left)+"px";
+      box.style.top=Math.max(4,rc.top-h)+"px";
+      box.style.display="block";
+    },200);
+  }
+  function applyMention(ta,x){
+    var pos=ta.selectionStart,v=ta.value.slice(0,pos);
+    var m=/(^|[\s(])@([^\s@]{0,30})$/.exec(v);
+    if(!m)return;
+    var start=pos-m[2].length-1;
+    var before=ta.value.slice(0,start),after=ta.value.slice(pos);
+    var s=mentSt(ta.id),ins;
+    if(x.id==="__all__"){s.all=true;ins="@tous "}
+    else{
+      if(!s.list.some(function(p){return p.id===x.id}))s.list.push({id:x.id,name:x.name});
+      ins="@"+x.name+" ";
+    }
+    ta.value=before+ins+after;
+    var np=before.length+ins.length;
+    ta.selectionStart=ta.selectionEnd=np;
+    ta.dispatchEvent(new Event("input",{bubbles:true}));
+    ta.focus();
+  }
+  var MENT_IDS={pgtxt:1,pgctx:1,pgsht:1,pgcmt:1};
+  document.addEventListener("input",function(e){
+    if(e.target&&e.target.id&&MENT_IDS[e.target.id])onAtInput(e.target);
+  });
+  document.addEventListener("click",function(e){
+    if(!e.target.closest("#mentbx")&&!(e.target.tagName==="TEXTAREA"&&MENT_IDS[e.target.id]))mentHide();
+  });
+
+  /* ---------- Notifications ---------- */
+  var ndlg=null,items=[],uid=null;
+  function timeAgo(iso){
+    var s=Math.max(1,Math.floor((Date.now()-new Date(iso).getTime())/1000));
+    if(s<60)return "à l'instant";
+    var m=Math.floor(s/60);if(m<60)return m+" min";
+    var h=Math.floor(m/60);if(h<24)return h+" h";
+    var j=Math.floor(h/24);if(j<7)return j+" j";
+    return new Date(iso).toLocaleDateString("fr-FR");
+  }
+  function label(n){
+    var who=n.actor_name||"Quelqu'un";
+    var ou=n.via_all?" a mentionné tout le monde":(" vous a mentionné"+(n.comment_id?" dans un commentaire":" dans une publication"));
+    return "<b>"+esc(who)+"</b>"+esc(ou);
+  }
+  function buildUI(){
+    if(ndlg)return;
+    var bell=document.createElement("button");
+    bell.type="button";bell.id="nbell";bell.setAttribute("aria-label","Notifications");
+    bell.innerHTML='🔔<span class="nbdot" id="nbdot"></span>';
+    bell.onclick=openNotifs;
+    var sbar=$("sbar");
+    if(sbar&&sbar.parentNode)sbar.parentNode.insertBefore(bell,sbar);
+    ndlg=document.createElement("dialog");ndlg.id="ndlg";
+    ndlg.innerHTML='<div class="ndh"><h2>Notifications</h2><button type="button" class="ndx" id="ndx" aria-label="Fermer">×</button></div><div id="ndl"></div>';
+    document.body.appendChild(ndlg);
+    $("ndx").onclick=function(){ndlg.close()};
+    ndlg.addEventListener("click",function(e){if(e.target===ndlg)ndlg.close()});
+    ndlg.addEventListener("cancel",function(e){e.preventDefault();ndlg.close()});
+    $("ndl").addEventListener("click",function(e){
+      var b=e.target.closest(".ndrow");if(!b)return;
+      var n=items[+b.dataset.i];if(!n)return;
+      openNotif(n);
+    });
+  }
+  function render(){
+    var box=$("ndl");if(!box)return;
+    if(!items.length){box.innerHTML='<div class="ndem">Aucune notification pour le moment.</div>';return}
+    box.innerHTML=items.map(function(n,i){
+      return '<button type="button" class="ndrow'+(n.is_read?"":" unread")+'" data-i="'+i+'">'
+        +'<span><span>'+label(n)+'</span><small>'+timeAgo(n.created_at)+'</small></span></button>';
+    }).join("");
+  }
+  async function refreshBadge(){
+    if(!sbc()||!uid)return;
+    try{
+      var r=await sbc().rpc("notifications_unread_count");
+      var n=r.data||0,d=$("nbdot");
+      if(d){d.textContent=n>99?"99+":n;d.classList.toggle("on",n>0)}
+    }catch(e){}
+  }
+  async function openNotifs(){
+    buildUI();ndlg.showModal();
+    box_loading();
+    try{
+      var r=await sbc().rpc("notifications_list",{p_before:null,p_lim:30});
+      if(r.error)throw r.error;
+      items=r.data||[];
+      render();
+      await sbc().rpc("notifications_mark_read",{p_id:null});
+      items.forEach(function(n){n.is_read=true});
+      refreshBadge();
+    }catch(e){
+      var box=$("ndl");if(box)box.innerHTML='<div class="ndem">Impossible de charger les notifications.</div>';
+    }
+  }
+  function box_loading(){var b=$("ndl");if(b)b.innerHTML='<div class="ndem">Chargement…</div>'}
+  function openNotif(n){
+    ndlg.close();
+    if(n.post_kind==="page"&&n.page_id&&window.PAGES){window.PAGES.open();window.PAGES.openPage(n.page_id);return}
+    if(n.actor_id&&typeof window.viewProfile==="function"){window.viewProfile(n.actor_id);return}
+  }
+  function initWhenReady(){
+    if(!(window.FACTTOS&&window.FACTTOS.sb)){setTimeout(initWhenReady,400);return}
+    var tryUid=setInterval(function(){
+      var m=window.FACTTOS.me&&window.FACTTOS.me();
+      if(m&&m.id){uid=m.id;clearInterval(tryUid);buildUI();refreshBadge();}
+    },600);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initWhenReady);else initWhenReady();
+})();
+</script>
+<!-- ===== Fin Mentions et Notifications ===== -->
 <!-- ===== TASOT : assistant FACTYOS ===== -->
 <style>
 #tsrow{display:flex;align-items:center;gap:12px;margin:8px 12px;padding:10px 12px;border:1px solid var(--line,#E5D9F2);border-radius:14px;background:var(--panel,#fff);color:var(--ink,#1E1033);cursor:pointer;width:calc(100% - 24px);text-align:left;font:inherit}
