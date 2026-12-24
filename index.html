@@ -197,9 +197,9 @@ dialog.sheet{margin:auto auto 0;width:min(520px,100%);max-width:100%;border-radi
 .mainarea{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .search{display:flex;align-items:center;gap:8px;margin:0 12px 8px;padding:0 14px;background:var(--input);border-radius:24px}
 .search input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:11px 0;outline:0}
-.fchips{display:flex;gap:8px;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none}
+.fchips{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none}
 .fchips::-webkit-scrollbar{display:none}
-.fc{flex:none;padding:7px 14px;border-radius:18px;border:1px solid var(--line);font-size:14px;color:var(--mute)}
+.fc{flex:none;padding:6px 10px;border-radius:16px;border:1px solid var(--line);font-size:12.5px;color:var(--mute)}
 .fc.on{background:var(--input);color:var(--me);border-color:var(--me);font-weight:700}
 .fab{position:absolute;right:16px;bottom:16px;width:56px;height:56px;border-radius:18px;background:var(--me);color:#fff;font-size:28px;line-height:1;box-shadow:0 3px 8px rgba(0,0,0,.3);z-index:5}
 .list{padding-bottom:84px}
@@ -6540,7 +6540,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   });
 
   /* ---------- Notifications ---------- */
-  var ndlg=null,items=[],uid=null;
+  var ndlg=null,items=[],uid=null,bellEl=null;
   function timeAgo(iso){
     var s=Math.max(1,Math.floor((Date.now()-new Date(iso).getTime())/1000));
     if(s<60)return "à l'instant";
@@ -6557,14 +6557,30 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     var ou=n.via_all?" a mentionné tout le monde":(" vous a mentionné"+(n.comment_id?" dans un commentaire":" dans une publication"));
     return "<b>"+esc(who)+"</b>"+esc(ou);
   }
+  var fchipsObs=null;
+  function placeBell(){
+    var box=$("fchips");
+    if(!box||!bellEl)return;
+    var fav=Array.prototype.slice.call(box.querySelectorAll("button.fc")).filter(function(b){return b.dataset.f==="fav"})[0];
+    if(!fav){if(bellEl.parentNode!==box)box.appendChild(bellEl);return}
+    if(bellEl.parentNode!==box||bellEl.nextSibling!==fav)box.insertBefore(bellEl,fav);
+  }
+  function watchFchips(){
+    var box=$("fchips");
+    if(!box){setTimeout(watchFchips,400);return}
+    placeBell();
+    if(fchipsObs)fchipsObs.disconnect();
+    fchipsObs=new MutationObserver(placeBell);
+    fchipsObs.observe(box,{childList:true});
+  }
   function buildUI(){
     if(ndlg)return;
     var bell=document.createElement("button");
     bell.type="button";bell.id="nbell";bell.setAttribute("aria-label","Notifications");
     bell.innerHTML='🔔<span class="nbdot" id="nbdot"></span>';
     bell.onclick=openNotifs;
-    var sbar=$("sbar");
-    if(sbar&&sbar.parentNode)sbar.parentNode.insertBefore(bell,sbar);
+    bellEl=bell;
+    watchFchips();
     ndlg=document.createElement("dialog");ndlg.id="ndlg";
     ndlg.innerHTML='<div class="ndh"><h2>Notifications</h2><button type="button" class="ndx" id="ndx" aria-label="Fermer">×</button></div><div id="ndl"></div>';
     document.body.appendChild(ndlg);
