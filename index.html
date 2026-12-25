@@ -2835,7 +2835,7 @@ async function openFormation(){
 }
 $("fbtn").onclick=openFormation;
 function foStepBack(){
-  if(fv.view==="lesson"){fv.view="course";renderFo();return true}
+  if(fv.view==="lesson"||fv.view==="ins"){fv.view="course";renderFo();return true}
   if(fv.view==="course"){fv.view="home";renderFo();return true}
   return false;
 }
@@ -2937,7 +2937,7 @@ function renderCourse(){
     +(c.status==="brouillon"?'<p class="dr" style="margin:0 0 8px">Brouillon : visible par toi seul tant que tu ne l\'as pas publiée.</p>':'')
     +(c.description?'<p class="lbody">'+nl(c.description)+'</p>':'')+'</div>';
   if(own){
-    h+='<div class="ctools"><button type="button" class="chipbtn" data-a="ec">✏ Modifier</button><button type="button" class="chipbtn" data-a="al">＋ Leçon</button><button type="button" class="chipbtn" data-a="pub">'+(c.status==="publie"?"Dépublier":"Publier")+'</button><button type="button" class="chipbtn" data-a="dc" style="color:#D6336C">🗑 Supprimer</button></div>';
+    h+='<div class="ctools"><button type="button" class="chipbtn" data-a="ec">✏ Modifier</button><button type="button" class="chipbtn" data-a="al">＋ Leçon</button><button type="button" class="chipbtn" data-a="ins">📋 Inscriptions</button><button type="button" class="chipbtn" data-a="pub">'+(c.status==="publie"?"Dépublier":"Publier")+'</button><button type="button" class="chipbtn" data-a="dc" style="color:#D6336C">🗑 Supprimer</button></div>';
   }
   if(nb){
     if(c.enrolled){
@@ -2983,6 +2983,33 @@ function renderLesson(){
     +(i<ls.length-1?'<button type="button" class="chipbtn" data-a="go" data-l="'+ls[i+1].id+'">Suivante →</button>':'<span></span>')+'</div>';
   $("fob").innerHTML=h;
 }
+function formInscription(c){
+  function inp(id,ph,type,v){return '<input class="field" id="'+id+'" type="'+(type||"text")+'" maxlength="160" placeholder="'+ph+'" aria-label="'+ph+'" value="'+esc(v||"")+'" required>'}
+  var body='<p class="mute" style="margin:0 0 8px">Ces informations seront transmises au formateur et au concepteur de FACTOS BEN.</p>'
+    +inp("inom","Nom et prénoms")
+    +'<select class="field" id="isex" aria-label="Sexe" required><option value="">Sexe</option><option>Féminin</option><option>Masculin</option></select>'
+    +inp("imail","Email","email",me.email)+inp("inat","Nationalité")+inp("itel","Contact (téléphone)","tel")
+    +'<textarea class="field" id="imot" rows="6" maxlength="2000" placeholder="Motivation pour la formation (200 mots maximum)" aria-label="Motivation" required></textarea><p class="mute" id="imc" style="margin:0 0 6px">0 / 200 mots</p>';
+  function mots(){var t=$("imot").value.trim();return t?t.split(/\s+/).length:0}
+  askForm("Inscription : "+c.title,body,"S'inscrire",async function(){
+    var p={cid:c.id,p_nom:$("inom").value.trim(),p_sexe:$("isex").value,p_email:$("imail").value.trim(),p_nationalite:$("inat").value.trim(),p_contact:$("itel").value.trim(),p_motivation:$("imot").value.trim()};
+    if(!p.p_nom||!p.p_sexe||!p.p_email||!p.p_nationalite||!p.p_contact||!p.p_motivation)return "Remplis tous les champs.";
+    if(mots()>200)return "La motivation dépasse 200 mots.";
+    var r=await sb.rpc("inscrire",p);
+    if(r.error)return r.error.message;
+    c.enrolled=true;await loadCourse(c.id);renderFo();
+  });
+  $("imot").oninput=function(){$("imc").textContent=mots()+" / 200 mots"};
+}
+function ficheInscription(x){
+  return '<details style="overflow-wrap:anywhere"><summary><b>'+esc(x.nom)+'</b> · '+esc(x.formation)+'</summary><p style="margin:6px 0">Sexe : '+esc(x.sexe)+'<br>Email : '+esc(x.email)+'<br>Nationalité : '+esc(x.nationalite)+'<br>Contact : '+esc(x.contact)+'<br>Date : '+new Date(x.created_at).toLocaleDateString("fr-FR")+'</p><p style="margin:0;white-space:pre-wrap">'+esc(x.motivation)+'</p></details>';
+}
+async function voirInscriptions(c){
+  fv.view="ins";$("fot").textContent="Inscriptions";$("fob").innerHTML='<div class="empty">Chargement…</div>';
+  var r=await sb.rpc("inscriptions_recues",{p_cid:c.id});
+  if(fv.view!=="ins")return;
+  $("fob").innerHTML=r.error?'<p class="msg">'+esc(r.error.message)+'</p>':(r.data&&r.data.length?r.data.map(function(x){return '<div style="padding:10px 0;border-bottom:1px solid var(--line,#E5D9F2)">'+ficheInscription(x)+'</div>'}).join(""):'<p class="mute">Aucune inscription reçue.</p>');
+}
 async function foAction(a,el){
   var c=courseOf(fv.cid);
   if(a==="go"){openLesson(el.dataset.l);return}
@@ -2993,9 +3020,7 @@ async function foAction(a,el){
   }
   if(a==="doc"){downloadCourseFile(el.dataset.p,el.dataset.n);return}
   if(a==="enroll"){
-    var r=await sb.rpc("enroll_course",{cid:c.id});
-    if(r.error){alert(r.error.message);return}
-    c.enrolled=true;await loadCourse(c.id);renderFo();return;
+    formInscription(c);return;
   }
   if(a==="done"){
     var l=lessonOf(c.id,el.dataset.l),dn=doneC[c.id],want=!dn[l.id];
@@ -3009,6 +3034,7 @@ async function foAction(a,el){
     return;
   }
   if(a==="cert"){showCert(c.id);return}
+  if(a==="ins"){voirInscriptions(c);return}
   if(a==="ec"){editCourse(c);return}
   if(a==="al"){editLesson(c,null);return}
   if(a==="pub"){
@@ -6561,7 +6587,8 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   });
 
   /* ---------- Notifications ---------- */
-  var ndlg=null,items=[],uid=null,bellEl=null,invs=[];
+  var ndlg=null,items=[],uid=null,bellEl=null,invs=[],insc=[];
+  async function loadInsc(){var r=await sbc().rpc("inscriptions_recues",{p_cid:null});if(r.error)throw r.error;insc=r.data||[]}
   async function loadInvites(){
     var r=await sbc().rpc("my_friendships");
     if(r.error)throw r.error;
@@ -6631,12 +6658,14 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   }
   function render(){
     var box=$("ndl");if(!box)return;
-    if(!items.length&&!invs.length){box.innerHTML='<div class="ndem">Aucune notification pour le moment.</div>';return}
+    if(!items.length&&!invs.length&&!insc.length){box.innerHTML='<div class="ndem">Aucune notification pour le moment.</div>';return}
     box.innerHTML=invs.map(function(f){
       return '<div class="ndinv"><small>👥 Invitation d\'amitié</small><b>'+esc(f.other_name)+'</b> veut devenir votre ami'
         +'<div class="ndact"><button type="button" data-r="1" data-fid="'+esc(f.fid)+'">Accepter</button>'
         +'<button type="button" data-r="0" data-fid="'+esc(f.fid)+'">Refuser</button>'
         +'<button type="button" data-u="'+esc(f.other_id)+'">Profil</button></div></div>';
+    }).join("")+insc.map(function(x){
+      return '<div class="ndinv"'+(x.vue?' style="background:none"':'')+'><small>📝 Inscription à une formation</small>'+window.ficheInscription(x)+'</div>';
     }).join("")+items.map(function(n,i){
       var type=n.kind==="page_invite"?"📄 Invitation à aimer une page":"💬 Mention";
       return '<button type="button" class="ndrow'+(n.is_read?"":" unread")+'" data-i="'+i+'">'
@@ -6649,6 +6678,8 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     try{var r=await sbc().rpc("notifications_unread_count");n=+r.data||0}catch(e){}
     try{await loadInvites()}catch(e){}
     n+=invs.length;
+    try{await loadInsc()}catch(e){}
+    n+=insc.filter(function(x){return !x.vue}).length;
     var d=$("nbdot");
     if(d){d.textContent=n>99?"99+":n;d.classList.toggle("on",n>0)}
     if(bellEl)bellEl.setAttribute("aria-label",n?"Notifications : "+n+" nouvelles":"Notifications");
@@ -6661,7 +6692,10 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       if(r.error)throw r.error;
       items=r.data||[];
       try{await loadInvites()}catch(e){}
+      try{await loadInsc()}catch(e){}
       render();
+      var vus=insc.filter(function(x){return !x.vue}).map(function(x){return x.id});
+      if(vus.length){var rv=await sbc().rpc("inscriptions_marquer_vues",{ids:vus});if(!rv.error)insc.forEach(function(x){x.vue=true})}
       await sbc().rpc("notifications_mark_read",{p_id:null});
       items.forEach(function(n){n.is_read=true});
       refreshBadge();
