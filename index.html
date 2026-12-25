@@ -2787,7 +2787,9 @@ $("cmb").onclick=async function(e){
   }
 };
 /* ---- Formation ---- */
-var fv={view:"home",cid:null,lid:null},cats=[],courses=[],canTeach=false,fcat=0,fq="",fmine=false,lessonsC={},doneC={},coUrls={};
+var fv={view:"home",cid:null,lid:null},cats=[],courses=[],canTeach=false,fcat=0,fq="",ftab="dispo",lessonsC={},doneC={},coUrls={};
+function canManage(c){return isAdmin||(canTeach&&c.author_id===me.id)}
+function isLocked(c){return !c.enrolled&&!canManage(c)}
 var LEVELS={debutant:"Débutant",intermediaire:"Intermédiaire",avance:"Avancé"};
 function fmtDur(m){return m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+(m%60):"")}
 function nl(t){return esc(t||"")}
@@ -2864,24 +2866,31 @@ function courseCard(c){
 }
 function renderHome(){
   $("fot").textContent="Formation";
-  var h='<div class="search" style="margin:0 0 8px"><span aria-hidden="true">🔍</span><input id="foq" type="search" placeholder="Rechercher une formation" value="'+esc(fq)+'" autocomplete="off"></div>';
-  h+='<div class="fchips" style="padding:0 0 10px"><button type="button" class="fc'+(fcat===0&&!fmine?' on':'')+'" data-fc="0">Toutes</button>'
-    +cats.map(function(c){return '<button type="button" class="fc'+(fcat===c.id&&!fmine?' on':'')+'" data-fc="'+c.id+'">'+esc(c.icon+" "+c.name)+'</button>'}).join("")
-    +(canTeach?'<button type="button" class="fc'+(fmine?' on':'')+'" data-fc="mine">Mes formations</button>':'')+'</div>';
-  if(canTeach)h+='<button type="button" class="send full" id="fonew" style="margin-bottom:12px">＋ Nouvelle formation</button>';
-  var q=fq.trim().toLowerCase();
-  var list=courses.filter(function(c){
-    if(fmine)return c.author_id===me.id;
-    if(c.status!=="publie")return false;
-    if(fcat&&c.category_id!==fcat)return false;
-    if(q&&(c.title+" "+(c.description||"")+" "+(c.author_name||"")).toLowerCase().indexOf(q)<0)return false;
-    return true;
-  });
-  if(!fmine&&!fcat&&!q){
-    var cont=list.filter(function(c){return c.enrolled&&!c.completed});
-    if(cont.length){h+='<h3 class="fh">Continuer</h3>'+cont.map(courseCard).join("");h+='<h3 class="fh">Toutes les formations</h3>'}
+  var h='<div class="fchips" style="padding:0 0 10px">'+[["mine","Mes formations"],["dispo","Formations disponibles"],["prof","Formateurs"]].map(function(t){
+    return '<button type="button" class="fc'+(ftab===t[0]?' on':'')+'" data-ft="'+t[0]+'">'+t[1]+'</button>'}).join("")+'</div>';
+  var list=[],vide="";
+  if(ftab==="mine"){
+    list=courses.filter(function(c){return c.enrolled&&c.status==="publie"});
+    vide="Tu n'es inscrit à aucune formation. Choisis-en une dans « Formations disponibles ».";
+  }else if(ftab==="prof"){
+    if(canTeach||isAdmin){
+      h+='<button type="button" class="send full" id="fonew" style="margin-bottom:12px">＋ Nouvelle formation</button>';
+      list=courses.filter(function(c){return c.author_id===me.id});
+      vide="Tu n'as pas encore créé de formation.";
+    }else vide="Cet espace est réservé aux formateurs nommés par le concepteur de FACTOS BEN.";
+  }else{
+    h+='<div class="search" style="margin:0 0 8px"><span aria-hidden="true">🔍</span><input id="foq" type="search" placeholder="Rechercher une formation" value="'+esc(fq)+'" autocomplete="off"></div>'
+      +'<div class="fchips" style="padding:0 0 10px"><button type="button" class="fc'+(fcat===0?' on':'')+'" data-fc="0">Toutes</button>'
+      +cats.map(function(c){return '<button type="button" class="fc'+(fcat===c.id?' on':'')+'" data-fc="'+c.id+'">'+esc(c.icon+" "+c.name)+'</button>'}).join("")+'</div>';
+    var q=fq.trim().toLowerCase();
+    list=courses.filter(function(c){
+      if(c.status!=="publie")return false;
+      if(fcat&&c.category_id!==fcat)return false;
+      return !q||(c.title+" "+(c.description||"")+" "+(c.author_name||"")).toLowerCase().indexOf(q)>=0;
+    });
+    vide="Aucune formation pour le moment.";
   }
-  h+=list.length?list.map(courseCard).join(""):'<p class="mute" style="margin-top:10px">'+(fmine?"Tu n'as pas encore créé de formation.":"Aucune formation pour le moment.")+'</p>';
+  h+=list.length?list.map(courseCard).join(""):'<p class="mute" style="margin-top:10px">'+vide+'</p>';
   $("fob").innerHTML=h;
 }
 $("fob").addEventListener("input",function(e){
@@ -2889,8 +2898,10 @@ $("fob").addEventListener("input",function(e){
 });
 $("fob").addEventListener("click",function(e){
   var t=e.target;
+  var ft=t.closest("button[data-ft]");
+  if(ft){ftab=ft.dataset.ft;renderHome();hydrateCourseImgs($("fob"));return}
   var fc=t.closest("button[data-fc]");
-  if(fc){fmine=fc.dataset.fc==="mine";fcat=fmine?0:+fc.dataset.fc;renderHome();hydrateCourseImgs($("fob"));return}
+  if(fc){fcat=+fc.dataset.fc;renderHome();hydrateCourseImgs($("fob"));return}
   if(t.closest("#fonew")){editCourse(null);return}
   var cc=t.closest("button.cc");
   if(cc){openCourse(cc.dataset.cid);return}
@@ -2898,6 +2909,8 @@ $("fob").addEventListener("click",function(e){
   foAction(a.dataset.a,a);
 });
 async function loadCourse(cid){
+  var co=courseOf(cid);
+  if(co&&isLocked(co)){lessonsC[cid]=[];doneC[cid]={};return}
   var r=await sb.from("lessons").select("id,course_id,pos,title,body,video_url,image_path,doc_path,doc_name").eq("course_id",cid).order("pos").order("id");
   lessonsC[cid]=r.data||[];
   doneC[cid]={};
@@ -2915,7 +2928,7 @@ async function openCourse(cid){
 }
 function renderCourse(){
   var c=courseOf(fv.cid),ls=lessonsC[c.id]||[],dn=doneC[c.id]||{};
-  var done=ls.filter(function(l){return dn[l.id]}).length,own=(c.author_id===me.id||isAdmin);
+  var done=ls.filter(function(l){return dn[l.id]}).length,own=canManage(c),locked=isLocked(c),nb=locked?c.lessons:ls.length;
   var cat=cats.filter(function(x){return x.id===c.category_id})[0],pct=ls.length?Math.round(done/ls.length*100):0;
   $("fot").textContent=c.title;
   var h='<div class="cvc">'+(c.cover_path?'<img data-cp="'+esc(c.cover_path)+'" alt="">':'')
@@ -2926,7 +2939,7 @@ function renderCourse(){
   if(own){
     h+='<div class="ctools"><button type="button" class="chipbtn" data-a="ec">✏ Modifier</button><button type="button" class="chipbtn" data-a="al">＋ Leçon</button><button type="button" class="chipbtn" data-a="pub">'+(c.status==="publie"?"Dépublier":"Publier")+'</button><button type="button" class="chipbtn" data-a="dc" style="color:#D6336C">🗑 Supprimer</button></div>';
   }
-  if(ls.length){
+  if(nb){
     if(c.enrolled){
       h+='<div class="cbar" style="margin:12px 0 4px"><i style="width:'+pct+'%"></i></div><p class="mute" style="margin:0 0 8px">'+done+' / '+ls.length+' leçons terminées</p>';
       var nx=ls.filter(function(l){return !dn[l.id]})[0];
@@ -2936,8 +2949,8 @@ function renderCourse(){
       h+='<button type="button" class="send full" data-a="enroll" style="margin:12px 0 8px">S\'inscrire à cette formation</button>';
     }
   }
-  h+='<h3 class="fh">Leçons ('+ls.length+')</h3>';
-  h+=ls.length?ls.map(function(l,i){
+  h+='<h3 class="fh">Leçons ('+nb+')</h3>';
+  h+=locked?'<p class="mute">🔒 Inscris-toi à cette formation pour lire les leçons.</p>':ls.length?ls.map(function(l,i){
     return '<div class="lrow"><button type="button" class="lmain" data-a="go" data-l="'+l.id+'"><span class="lnum'+(dn[l.id]?' ok':'')+'">'+(dn[l.id]?'✓':(i+1))+'</span><span class="pt2"><b>'+esc(l.title)+'</b><small>'+(l.video_url?'🎬 ':'')+(l.doc_path?'📄 ':'')+(l.image_path?'🖼 ':'')+'</small></span></button>'+(own?'<button type="button" class="chipbtn" data-a="lm" data-l="'+l.id+'" aria-label="Options">⋮</button>':'')+'</div>';
   }).join(""):'<p class="mute">'+(own?'Aucune leçon. Appuie sur « ＋ Leçon » pour commencer.':'Aucune leçon pour le moment.')+'</p>';
   $("fob").innerHTML=h;
@@ -2982,7 +2995,7 @@ async function foAction(a,el){
   if(a==="enroll"){
     var r=await sb.rpc("enroll_course",{cid:c.id});
     if(r.error){alert(r.error.message);return}
-    c.enrolled=true;renderFo();return;
+    c.enrolled=true;await loadCourse(c.id);renderFo();return;
   }
   if(a==="done"){
     var l=lessonOf(c.id,el.dataset.l),dn=doneC[c.id],want=!dn[l.id];
