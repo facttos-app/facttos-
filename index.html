@@ -5678,12 +5678,42 @@ var PAGES=(function(){
       peindreSuivi(b,suivies.indexOf(c.dataset.page)>=0);dot.parentNode.insertBefore(b,dot);
     });
   }
+  function aMoi(c){return !!c&&(c.dataset.post?c.dataset.owner:c.dataset.suser)===me.id}
+  async function voirQui(card,type){
+    var titres={like:"👍 Ils ont aimé",vue:"👁 Ils ont vu",partage:"↪ Ils ont partagé"},cle=cleLike(card).split(":");
+    var d=document.createElement("dialog");
+    d.style.cssText="border:0;border-radius:16px;padding:16px;width:min(92vw,380px);max-height:75vh;background:var(--panel,#fff);color:var(--ink,#1E1033)";
+    d.innerHTML='<h3 style="margin:0 0 8px">'+titres[type]+'</h3><div class="qui">Chargement…</div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">'
+      +(type==="like"?'<button type="button" class="pgsh" data-faire="like">👍 J\'aime</button>':type==="partage"?'<button type="button" class="pgsh" data-faire="share">↪ Partager</button>':'')
+      +'<button type="button" class="pgfol" data-faire="fermer">Fermer</button></div>';
+    document.body.appendChild(d);
+    d.addEventListener("close",function(){d.remove()});
+    d.addEventListener("click",async function(e){
+      var f=e.target.closest("[data-faire]");if(!f)return;
+      d.close();
+      if(f.dataset.faire==="like")basculerLike(card.querySelector("[data-like]"));
+      if(f.dataset.faire==="share"){var sh=card.querySelector("[data-share]");if(sh){sh.dataset.direct=1;sh.click();delete sh.dataset.direct}}
+    });
+    d.showModal();
+    var r=await sb.rpc("publication_audience",{p_kind:cle[0],p_id:cle[1],p_type:type}),box=d.querySelector(".qui");
+    box.innerHTML=r.error?esc(r.error.message):(r.data&&r.data.length?r.data.map(function(x){return '<div style="padding:8px 0;overflow-wrap:anywhere"><b>'+esc(x.nom)+'</b>'+(x.texte?'<br><small>'+esc(x.texte)+'</small>':'')+'</div>'}).join(""):'<p class="mute">Personne pour le moment.</p>');
+  }
+  async function basculerLike(b){
+    if(!b)return;b.disabled=true;
+    var on=b.dataset.moi!=="1",r=await sb.rpc("like_changer",{p_cle:b.dataset.like,p_actif:on});
+    if(r.error)alert(r.error.message);else peindreLike(b,Math.max(0,+b.dataset.n+(on?1:-1)),on);
+    b.disabled=false;
+  }
   document.addEventListener("click",async function(e){
+    var q=e.target.closest&&e.target.closest("[data-like],[data-share],.pgvues");
+    if(q&&!q.dataset.direct){
+      var carte=q.closest(".pgcard");
+      if(aMoi(carte)){e.stopPropagation();e.preventDefault();voirQui(carte,q.dataset.like?"like":q.dataset.share?"partage":"vue");return}
+    }
     var b=e.target.closest&&e.target.closest("button[data-like],button[data-suivre]");if(!b)return;
     e.stopPropagation();e.preventDefault();b.disabled=true;
     if(b.dataset.like){
-      var on=b.dataset.moi!=="1",r=await sb.rpc("like_changer",{p_cle:b.dataset.like,p_actif:on});
-      if(r.error)alert(r.error.message);else peindreLike(b,Math.max(0,+b.dataset.n+(on?1:-1)),on);
+      await basculerLike(b);
     }else{
       var v=b.dataset.v!=="1",r2=await sb.rpc("page_follow",{p_id:b.dataset.suivre,p_follow:v});
       if(r2.error)alert(r2.error.message);else [].forEach.call(document.querySelectorAll('[data-suivre="'+b.dataset.suivre+'"]'),function(x){peindreSuivi(x,v)});
