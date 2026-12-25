@@ -2787,7 +2787,7 @@ $("cmb").onclick=async function(e){
   }
 };
 /* ---- Formation ---- */
-var fv={view:"home",cid:null,lid:null},cats=[],courses=[],canTeach=false,fcat=0,fq="",ftab="dispo",lessonsC={},doneC={},coUrls={};
+var fv={view:"home",cid:null,lid:null},cats=[],courses=[],canTeach=false,fcat=0,fq="",ftab="dispo",pvue="",lessonsC={},doneC={},coUrls={};
 function canManage(c){return isAdmin||(canTeach&&c.author_id===me.id)}
 function isLocked(c){return !c.enrolled&&!canManage(c)}
 var LEVELS={debutant:"Débutant",intermediaire:"Intermédiaire",avance:"Avancé"};
@@ -2837,6 +2837,7 @@ async function openFormation(){
 }
 $("fbtn").onclick=openFormation;
 function foStepBack(){
+  if(fv.view==="ins"&&fv.home){fv.home=false;fv.view="home";renderFo();return true}
   if(fv.view==="lesson"||fv.view==="ins"){fv.view="course";renderFo();return true}
   if(fv.view==="course"){fv.view="home";renderFo();return true}
   return false;
@@ -2876,10 +2877,19 @@ function renderHome(){
     vide="Tu n'es inscrit à aucune formation. Choisis-en une dans « Formations disponibles ».";
   }else if(ftab==="prof"){
     if(canTeach||isAdmin){
-      h+='<button type="button" class="send full" id="fonew" style="margin-bottom:12px">＋ Nouvelle formation</button>';
-      if(isAdmin)h+='<button type="button" class="send full" id="fotr" style="margin-bottom:12px">👥 Nommer un formateur</button>';
-      list=courses.filter(function(c){return c.author_id===me.id});
+      var miennes=courses.filter(function(c){return c.author_id===me.id});
+      if(!pvue){
+        h+=[["gerer","📚 Gérer mes formations"],["info","👤 Mes informations"],["infof","🏫 Info Formations"],["new","＋ Nouvelle formation"],["corr","✍️ Corriger une évaluation"],["cert","🎓 Envoyer un certificat"]].map(function(x){return '<button type="button" class="send full" data-pv="'+x[0]+'" style="margin-bottom:12px">'+x[1]+'</button>'}).join("");
+        if(isAdmin)h+='<button type="button" class="send full" id="fotr">👥 Nommer un formateur</button>';
+        $("fob").innerHTML=h;return;
+      }
+      h+='<button type="button" class="chipbtn" data-pv="" style="margin-bottom:12px">‹ Retour</button>';
       vide="Tu n'as pas encore créé de formation.";
+      if(pvue==="gerer")list=miennes;
+      else{
+        h+=miennes.length?'<p class="mute">Choisis la formation :</p>'+miennes.map(function(c){return '<button type="button" class="chipbtn" data-pc="'+c.id+'" style="display:block;width:100%;text-align:left;margin-bottom:8px">'+esc(c.title)+'</button>'}).join(""):'<p class="mute">'+vide+'</p>';
+        $("fob").innerHTML=h;return;
+      }
     }else vide="Cet espace est réservé aux formateurs nommés par le concepteur de FACTOS BEN.";
   }else{
     h+='<div class="search" style="margin:0 0 8px"><span aria-hidden="true">🔍</span><input id="foq" type="search" placeholder="Rechercher une formation" value="'+esc(fq)+'" autocomplete="off"></div>'
@@ -2902,10 +2912,19 @@ $("fob").addEventListener("input",function(e){
 $("fob").addEventListener("click",function(e){
   var t=e.target;
   var ft=t.closest("button[data-ft]");
-  if(ft){ftab=ft.dataset.ft;renderHome();hydrateCourseImgs($("fob"));return}
+  if(ft){ftab=ft.dataset.ft;pvue="";renderHome();hydrateCourseImgs($("fob"));return}
   var fc=t.closest("button[data-fc]");
   if(fc){fcat=+fc.dataset.fc;renderHome();hydrateCourseImgs($("fob"));return}
-  if(t.closest("#fonew")){editCourse(null);return}
+  var pv=t.closest("button[data-pv]");
+  if(pv){if(pv.dataset.pv==="new"){editCourse(null);return}
+    if(pv.dataset.pv==="info"){mesInfos();return}pvue=pv.dataset.pv;renderHome();hydrateCourseImgs($("fob"));return}
+  var pc=t.closest("button[data-pc]");
+  if(pc){
+    var co=courseOf(pc.dataset.pc);if(!co)return;
+    if(pvue==="infof")ficheCentre(co);
+    else{fv.cid=co.id;fv.home=true;corriger(co,pvue==="cert")}
+    return;
+  }
   if(t.closest("#fotr")){apv="users";uFilter="all";[].forEach.call($("atabs").querySelectorAll("button"),function(x){x.classList.toggle("on",x.dataset.v==="users")});openPanel();return}
   var cc=t.closest("button.cc");
   if(cc){openCourse(cc.dataset.cid);return}
@@ -2941,7 +2960,7 @@ function renderCourse(){
     +(c.status==="brouillon"?'<p class="dr" style="margin:0 0 8px">Brouillon : visible par toi seul tant que tu ne l\'as pas publiée.</p>':'')
     +(c.description?'<p class="lbody">'+nl(c.description)+'</p>':'')+'</div>';
   if(own){
-    h+='<div class="ctools"><button type="button" class="chipbtn" data-a="ec">✏ Modifier</button><button type="button" class="chipbtn" data-a="al">＋ Leçon</button><button type="button" class="chipbtn" data-a="ins">📋 Inscriptions</button><button type="button" class="chipbtn" data-a="evq">📝 Évaluation</button><button type="button" class="chipbtn" data-a="corr">✍️ Corriger les évaluations</button><button type="button" class="chipbtn" data-a="centre">🏫 Centre et signature</button><button type="button" class="chipbtn" data-a="pub">'+(c.status==="publie"?"Dépublier":"Publier")+'</button><button type="button" class="chipbtn" data-a="dc" style="color:#D6336C">🗑 Supprimer</button></div>';
+    h+='<div class="ctools"><button type="button" class="chipbtn" data-a="ec">✏ Modifier</button><button type="button" class="chipbtn" data-a="al">＋ Leçon</button><button type="button" class="chipbtn" data-a="ins">📋 Inscriptions</button><button type="button" class="chipbtn" data-a="evq">📝 Évaluation</button><button type="button" class="chipbtn" data-a="corr">✍️ Corriger les évaluations</button><button type="button" class="chipbtn" data-a="centre">🏫 Info Formations</button><button type="button" class="chipbtn" data-a="pub">'+(c.status==="publie"?"Dépublier":"Publier")+'</button><button type="button" class="chipbtn" data-a="dc" style="color:#D6336C">🗑 Supprimer</button></div>';
   }
   if(nb){
     if(c.enrolled){
@@ -2954,6 +2973,7 @@ function renderCourse(){
     }
   }
   if(c.enrolled&&c.completed)h+='<button type="button" class="send full" data-a="eva" style="margin-bottom:8px">📝 Passer l\'évaluation (10 questions)</button>';
+  if(c.enrolled&&!own)h+='<button type="button" class="chipbtn" data-a="formateur" style="margin-bottom:8px">👤 Voir le formateur</button>';
   h+='<h3 class="fh">Leçons ('+nb+')</h3>';
   h+=locked?'<p class="mute">🔒 Inscris-toi à cette formation pour lire les leçons.</p>':ls.length?ls.map(function(l,i){
     return '<div class="lrow"><button type="button" class="lmain" data-a="go" data-l="'+l.id+'"><span class="lnum'+(dn[l.id]?' ok':'')+'">'+(dn[l.id]?'✓':(i+1))+'</span><span class="pt2"><b>'+esc(l.title)+'</b><small>'+(l.video_url?'🎬 ':'')+(l.doc_path?'📄 ':'')+(l.image_path?'🖼 ':'')+'</small></span></button>'+(own?'<button type="button" class="chipbtn" data-a="lm" data-l="'+l.id+'" aria-label="Options">⋮</button>':'')+'</div>';
@@ -3106,7 +3126,7 @@ function reduireImage(f){return new Promise(function(ok,ko){
 async function ficheCentre(c){
   var r=await sb.rpc("centre_lire",{cid:c.id});if(r.error){alert(r.error.message);return}
   var v=r.data||{};
-  askForm("Centre de formation",'<input class="field" id="cnom" maxlength="80" placeholder="Nom du centre de formation" value="'+esc(v.centre||"")+'"><input class="field" id="ctit" maxlength="100" placeholder="Titre de la formation" value="'+esc(v.titre||c.title)+'">'
+  askForm("Info Formations (certificat)",'<input class="field" id="cnom" maxlength="80" placeholder="Nom du centre de formation" value="'+esc(v.centre||"")+'"><input class="field" id="ctit" maxlength="100" placeholder="Titre de la formation" value="'+esc(v.titre||c.title)+'">'
     +'<label>Date de délivrance du certificat<input class="field" id="cdat" type="date" value="'+esc(v.date_delivrance||"")+'"></label>'
     +'<label>Ma signature (image)<input class="field" id="csig" type="file" accept="image/*"></label><label>Logo du centre<input class="field" id="clog" type="file" accept="image/*"></label>'
     +(v.logo?'<p class="mute">Sans nouveau fichier, les images déjà enregistrées sont gardées.</p>':''),"Enregistrer",async function(){
@@ -3117,12 +3137,13 @@ async function ficheCentre(c){
     }catch(e){return e.message}
   });
 }
-async function corriger(c){
+async function corriger(c,pourEnvoi){
   var r=await Promise.all([sb.rpc("eval_copies",{cid:c.id}),sb.rpc("eval_lire",{cid:c.id})]);
   if(r[0].error||r[1].error){alert((r[0].error||r[1].error).message);return}
   var copies=r[0].data||[],qs=r[1].data||[];
+  if(pourEnvoi)copies=copies.filter(function(k){return k.note!=null});
   fv.view="ins";$("fot").textContent="Évaluations";
-  $("fob").innerHTML=copies.length?copies.map(function(k,n){return '<button type="button" class="chipbtn" data-copie="'+n+'" style="display:block;width:100%;text-align:left;margin-bottom:8px">'+esc(k.nom)+' · '+(k.envoyee?"🏅 envoyée":k.note!=null?"corrigée":"à corriger")+'</button>'}).join(""):'<p class="mute">Aucune évaluation reçue.</p>';
+  $("fob").innerHTML=copies.length?copies.map(function(k,n){return '<button type="button" class="chipbtn" data-copie="'+n+'" style="display:block;width:100%;text-align:left;margin-bottom:8px">'+esc(k.nom)+' · '+(k.envoyee?"🏅 envoyée":k.note!=null?"corrigée":"à corriger")+'</button>'}).join(""):'<p class="mute">'+(pourEnvoi?"Aucune évaluation corrigée pour le moment.":"Aucune évaluation reçue.")+'</p>';
   [].forEach.call($("fob").querySelectorAll("[data-copie]"),function(b){b.onclick=function(){corrigerCopie(c,copies[+b.dataset.copie],qs)}});
 }
 function corrigerCopie(c,k,qs){
@@ -3146,6 +3167,22 @@ function corrigerCopie(c,k,qs){
     if(await noter()){var r=await sb.rpc("attestation_envoyer",{cid:c.id,uid:k.uid});alert(r.error?r.error.message:"Certificat envoyé dans l'application.")}
     this.disabled=false;
   };
+}
+var CHAMPS_F=[["competences","Compétences"],["diplomes","Diplômes"],["autres","Autres informations"]];
+async function mesInfos(){
+  var r=await sb.rpc("formateur_lire",{uid:me.id});if(r.error){alert(r.error.message);return}
+  var v=r.data||{};
+  askForm("Mes informations",'<p class="mute">Visibles par tes étudiants.</p>'+CHAMPS_F.map(function(f){return '<label>'+f[1]+'<textarea class="field" id="f_'+f[0]+'" rows="4" maxlength="2000">'+esc(v[f[0]]||"")+'</textarea></label>'}).join(""),"Enregistrer",async function(){
+    var q=await sb.rpc("formateur_enregistrer",{p_competences:$("f_competences").value,p_diplomes:$("f_diplomes").value,p_autres:$("f_autres").value});
+    if(q.error)return q.error.message;
+  });
+}
+async function voirFormateur(c){
+  var r=await sb.rpc("formateur_lire",{uid:c.author_id});if(r.error){alert(r.error.message);return}
+  var v=r.data||{};
+  fv.view="ins";$("fot").textContent="Le formateur";
+  var h=CHAMPS_F.filter(function(f){return v[f[0]]}).map(function(f){return '<h3 class="fh">'+f[1]+'</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(v[f[0]])+'</p>'}).join("");
+  $("fob").innerHTML='<h3>'+esc(c.author_name||"Formateur")+'</h3>'+(h||'<p class="mute">Le formateur n\'a pas encore rempli ses informations.</p>');
 }
 async function foAction(a,el){
   var c=courseOf(fv.cid);
@@ -3175,6 +3212,7 @@ async function foAction(a,el){
   if(a==="evq"){creerEval(c);return}
   if(a==="centre"){ficheCentre(c);return}
   if(a==="corr"){corriger(c);return}
+  if(a==="formateur"){voirFormateur(c);return}
   if(a==="eva"){passerEval(c);return}
   if(a==="ec"){editCourse(c);return}
   if(a==="al"){editLesson(c,null);return}
