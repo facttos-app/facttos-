@@ -3099,19 +3099,28 @@ async function showCert(cid){
 window.voirAttestation=function(cid){showCert(cid)};
 function chargerImg(u){return new Promise(function(ok){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=u})}
 async function dessinerAttestation(a){
-  var d=a.data,W=1200,H=850,cv=document.createElement("canvas");cv.width=W;cv.height=H;
-  var x=cv.getContext("2d");x.fillStyle="#7B2FF7";x.fillRect(0,0,W,H);x.fillStyle="#fff";x.fillRect(24,24,W-48,H-48);x.textAlign="center";
-  function t(txt,y,taille,coul,gras){x.fillStyle=coul||"#1E1033";x.font=(gras?"bold ":"")+taille+"px sans-serif";x.fillText(txt,W/2,y,W-140)}
-  function img(i,X,Y,w,h){if(!i)return;var k=Math.min(w/i.width,h/i.height);x.drawImage(i,X+(w-i.width*k)/2,Y+(h-i.height*k)/2,i.width*k,i.height*k)}
-  img(await chargerImg(d.logo),W/2-75,45,150,120);
-  t(d.centre,205,38,"#7B2FF7",true);t("CERTIFICAT DE FIN DE FORMATION",270,40,null,true);
-  t("décernée à",325,26,"#555");t(d.nom,395,56,null,true);
-  t([d.sexe?"Sexe : "+d.sexe:"",d.nationalite?"Nationalité : "+d.nationalite:""].filter(Boolean).join("   ·   "),440,24,"#555");
-  t("pour la formation",495,26,"#555");t("« "+d.titre+" »",548,38,null,true);
-  t("Note : "+String(d.note).replace(".",",")+" / 20   ·   Mention : "+d.mention,610,30);
-  t("Délivrée le "+new Date(d.date).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}),655,24,"#555");
-  img(await chargerImg(d.signature),820,665,280,100);x.textAlign="center";x.fillStyle="#555";x.font="22px sans-serif";x.fillText("Signature du formateur",960,795);
-  x.textAlign="left";x.fillText("Code de vérification : "+a.code,70,795);
+  var d=a.data,W=1414,H=1000,M=100,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  var x=cv.getContext("2d"),violet="#2E0F7A",gris="#666276";
+  x.fillStyle="#FFFCF6";x.fillRect(0,0,W,H);
+  function t(txt,X,Y,taille,coul,opt,max,al){x.textAlign=al||"left";x.fillStyle=coul;x.font=(opt||"")+" "+taille+"px "+(opt==="serif"?"Georgia, serif":"sans-serif");if(opt==="serif")x.font=taille+"px Georgia, serif";x.fillText(txt,X,Y,max||W-2*M)}
+  function img(i,X,Y,w,h){if(!i)return;var k=Math.min(w/i.width,h/i.height);x.drawImage(i,X,Y+(h-i.height*k),i.width*k,i.height*k)}
+  var logo=await chargerImg(d.logo),lw=0;
+  if(logo){lw=Math.min(220,logo.width*110/logo.height);img(logo,M,60,220,110);lw+=24}
+  t(d.centre,M+lw,135,36,violet,"bold",800-lw);
+  t("N° "+a.code,W-M,100,20,gris,"",320,"right");
+  t("CERTIFICAT DE FIN DE FORMATION",M,300,34,violet,"bold");
+  t("décerné à",M,345,26,gris);
+  t(d.nom,M,450,82,"#140A3C","serif");
+  x.strokeStyle=violet;x.setLineDash([3,6]);x.beginPath();x.moveTo(M,495);x.lineTo(860,495);x.stroke();x.setLineDash([]);
+  x.fillStyle="#F0AA1E";x.beginPath();x.arc(960,495,9,0,7);x.fill();
+  t("pour avoir suivi et terminé la formation",M,570,28,gris);
+  t(d.titre,M,625,44,violet,"bold");
+  img(await chargerImg(d.signature),M,710,320,120);
+  t("Le formateur",M,865,22,violet,"bold");
+  t(new Date(d.date).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}),620,840,24,violet,"bold",330);
+  t("Date de délivrance",620,875,20,gris);
+  t("Code de vérification",W-M,840,20,gris,"",330,"right");
+  t(a.code,W-M,875,26,violet,"bold",330,"right");
   return cv;
 }
 document.addEventListener("click",function(e){
