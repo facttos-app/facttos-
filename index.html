@@ -5627,7 +5627,71 @@ var PAGES=(function(){
     if(who!==me.id)it.push({t:"⚑ Signaler ce commentaire",d:true,f:function(){openRa(who,null,null);$("rad").value="Commentaire : "+id}});
     if(it.length)sheet(it);
   }
-  async function applyCounts(root){
+  /* j'aime et suivre sur les publications */
+  function cleLike(c){return c.dataset.post?"page:"+c.dataset.post:"user:"+c.dataset.sid}
+  function peindreLike(b,n,moi){b.dataset.n=n;b.dataset.moi=moi?1:0;b.textContent="👍 J'aime"+(n?" · "+n:"");b.style.fontWeight=moi?"700":"";b.style.color=moi?"var(--me,#7B2FF7)":"";b.setAttribute("aria-pressed",moi?"true":"false")}
+  function peindreSuivi(b,on){b.dataset.v=on?1:0;b.textContent="Suivre";b.style.display=on?"none":""}
+  function peindreVues(e,n){e.textContent="👁 "+n;e.title=n+" vue(s)";e.setAttribute("aria-label",n+" vues")}
+  var guetteur=window.IntersectionObserver?new IntersectionObserver(function(l){
+    l.forEach(function(x){
+      var c=x.target;clearTimeout(c._vt);
+      if(!x.isIntersecting)return;
+      c._vt=setTimeout(async function(){
+        guetteur.unobserve(c);
+        var r=await sb.rpc("vue_marquer",{p_cle:cleLike(c)}),e=c.querySelector(".pgvues");
+        if(!r.error&&e)peindreVues(e,+r.data);
+      },1000);
+    });
+  },{threshold:.4}):null;
+  async function compterVues(cards){
+    cards.forEach(function(c){
+      var act=c.querySelector(":scope > .pgact");if(!act)return;
+      var e=document.createElement("span");e.className="pgvues mute";e.style.cssText="margin-left:auto;align-self:center;white-space:nowrap";peindreVues(e,0);act.appendChild(e);
+    });
+    var r=await sb.rpc("vues_lire",{cles:cards.map(cleLike)});
+    if(r.error)return;
+    cards.forEach(function(c){
+      var k=cleLike(c),x=(r.data||[]).filter(function(y){return y.k===k})[0],e=c.querySelector(".pgvues");
+      if(x&&e)peindreVues(e,+x.n);
+      if(guetteur)guetteur.observe(c);
+    });
+  }
+  async function decorer(box){
+    var cards=[].filter.call(box.querySelectorAll(".pgcard[data-post],.pgcard[data-sid]"),function(c){return !c.dataset.deco});
+    if(!cards.length)return;
+    cards.forEach(function(c){
+      c.dataset.deco=1;
+      var act=c.querySelector(":scope > .pgact");if(!act)return;
+      var b=document.createElement("button");b.type="button";b.className="pgsh";b.dataset.like=cleLike(c);peindreLike(b,0,false);act.prepend(b);
+      var com=act.querySelector("[data-comment]"),sh=act.querySelector("[data-share]");if(com&&sh)act.insertBefore(com,sh);
+    });
+    compterVues(cards);
+    var r=await sb.rpc("likes_lire",{cles:cards.map(cleLike)});
+    if(!r.error)(r.data||[]).forEach(function(x){var b=box.querySelector('[data-like="'+x.k+'"]');if(b)peindreLike(b,+x.n,x.moi)});
+    var f=await sb.rpc("pages_list",{p_kind:"following",p_q:null,p_id:null});
+    if(f.error)return;
+    var suivies=(f.data||[]).map(function(x){return String(x.pid)});
+    cards.forEach(function(c){
+      var dot=c.querySelector('.pgdot[data-pm="1"]');
+      if(!c.dataset.post||!dot||c.dataset.owner===me.id)return;
+      var b=document.createElement("button");b.type="button";b.className="pgfol";b.dataset.suivre=c.dataset.page;
+      peindreSuivi(b,suivies.indexOf(c.dataset.page)>=0);dot.parentNode.insertBefore(b,dot);
+    });
+  }
+  document.addEventListener("click",async function(e){
+    var b=e.target.closest&&e.target.closest("button[data-like],button[data-suivre]");if(!b)return;
+    e.stopPropagation();e.preventDefault();b.disabled=true;
+    if(b.dataset.like){
+      var on=b.dataset.moi!=="1",r=await sb.rpc("like_changer",{p_cle:b.dataset.like,p_actif:on});
+      if(r.error)alert(r.error.message);else peindreLike(b,Math.max(0,+b.dataset.n+(on?1:-1)),on);
+    }else{
+      var v=b.dataset.v!=="1",r2=await sb.rpc("page_follow",{p_id:b.dataset.suivre,p_follow:v});
+      if(r2.error)alert(r2.error.message);else [].forEach.call(document.querySelectorAll('[data-suivre="'+b.dataset.suivre+'"]'),function(x){peindreSuivi(x,v)});
+    }
+    b.disabled=false;
+  },true);
+
+  async function applyCounts(root){if(root)decorer(root);
     if(!root)return;
     var map={},ids=[];
     root.querySelectorAll("[data-post],[data-sid]").forEach(function(c){
@@ -6593,17 +6657,25 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     mentTimer=setTimeout(async function(){
       var rows=[];
       if(allowAll&&(q===""||"tous".indexOf(q.toLowerCase())===0))rows.push({id:"__all__",name:"Tous les abonnés de la page"});
-      if(q.length>=1&&sbc()){
+      if(sbc()){
+        var vus={},ql=q.toLowerCase();
+        function ajoute(id,name){if(id&&name&&!vus[id]&&rows.length<8){vus[id]=1;rows.push({id:id,name:name})}}
         try{
-          var r=await sbc().rpc("search_people",{q:q});
-          if(tok!==mentTok)return;
-          (r.data||[]).slice(0,8).forEach(function(x){rows.push({id:x.id,name:x.name})});
+          var fa=await sbc().rpc("my_friendships");
+          (fa.data||[]).forEach(function(f){if(f.status==="accepted"&&String(f.other_name||"").toLowerCase().indexOf(ql)>=0)ajoute(f.other_id,f.other_name)});
         }catch(e){}
+        if(q.length>=1){
+          try{
+            var r=await sbc().rpc("search_people",{q:q});
+            (r.data||[]).forEach(function(x){ajoute(x.id,x.name)});
+          }catch(e){}
+        }
       }
       if(tok!==mentTok)return;
       if(!rows.length){mentHide();return}
       curRows=rows;
-      var box=mentBox();
+      var box=mentBox(),hote=ta.closest("dialog")||document.body;
+      if(box.parentNode!==hote)hote.appendChild(box);
       box.innerHTML=rows.map(function(x,i){
         return '<button type="button" data-mi="'+i+'">'+(x.id==="__all__"?"📣 ":"")+esc(x.name)+'</button>';
       }).join("");
@@ -6616,6 +6688,9 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       box.style.left=Math.max(4,rc.left)+"px";
       box.style.top=Math.max(4,rc.top-h)+"px";
       box.style.display="block";
+      var br=box.getBoundingClientRect();
+      box.style.left=(2*parseFloat(box.style.left)-br.left)+"px";
+      box.style.top=(2*parseFloat(box.style.top)-br.top)+"px";
     },200);
   }
   function applyMention(ta,x){
