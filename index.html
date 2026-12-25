@@ -2875,6 +2875,7 @@ function renderHome(){
   }else if(ftab==="prof"){
     if(canTeach||isAdmin){
       h+='<button type="button" class="send full" id="fonew" style="margin-bottom:12px">＋ Nouvelle formation</button>';
+      if(isAdmin)h+='<button type="button" class="send full" id="fotr" style="margin-bottom:12px">👥 Nommer un formateur</button>';
       list=courses.filter(function(c){return c.author_id===me.id});
       vide="Tu n'as pas encore créé de formation.";
     }else vide="Cet espace est réservé aux formateurs nommés par le concepteur de FACTOS BEN.";
@@ -2903,6 +2904,7 @@ $("fob").addEventListener("click",function(e){
   var fc=t.closest("button[data-fc]");
   if(fc){fcat=+fc.dataset.fc;renderHome();hydrateCourseImgs($("fob"));return}
   if(t.closest("#fonew")){editCourse(null);return}
+  if(t.closest("#fotr")){apv="users";uFilter="all";[].forEach.call($("atabs").querySelectorAll("button"),function(x){x.classList.toggle("on",x.dataset.v==="users")});openPanel();return}
   var cc=t.closest("button.cc");
   if(cc){openCourse(cc.dataset.cid);return}
   var a=t.closest("[data-a]");if(!a)return;
@@ -2937,7 +2939,7 @@ function renderCourse(){
     +(c.status==="brouillon"?'<p class="dr" style="margin:0 0 8px">Brouillon : visible par toi seul tant que tu ne l\'as pas publiée.</p>':'')
     +(c.description?'<p class="lbody">'+nl(c.description)+'</p>':'')+'</div>';
   if(own){
-    h+='<div class="ctools"><button type="button" class="chipbtn" data-a="ec">✏ Modifier</button><button type="button" class="chipbtn" data-a="al">＋ Leçon</button><button type="button" class="chipbtn" data-a="ins">📋 Inscriptions</button><button type="button" class="chipbtn" data-a="pub">'+(c.status==="publie"?"Dépublier":"Publier")+'</button><button type="button" class="chipbtn" data-a="dc" style="color:#D6336C">🗑 Supprimer</button></div>';
+    h+='<div class="ctools"><button type="button" class="chipbtn" data-a="ec">✏ Modifier</button><button type="button" class="chipbtn" data-a="al">＋ Leçon</button><button type="button" class="chipbtn" data-a="ins">📋 Inscriptions</button><button type="button" class="chipbtn" data-a="evq">📝 Évaluation</button><button type="button" class="chipbtn" data-a="pub">'+(c.status==="publie"?"Dépublier":"Publier")+'</button><button type="button" class="chipbtn" data-a="dc" style="color:#D6336C">🗑 Supprimer</button></div>';
   }
   if(nb){
     if(c.enrolled){
@@ -2949,6 +2951,7 @@ function renderCourse(){
       h+='<button type="button" class="send full" data-a="enroll" style="margin:12px 0 8px">S\'inscrire à cette formation</button>';
     }
   }
+  if(c.enrolled&&c.completed)h+='<button type="button" class="send full" data-a="eva" style="margin-bottom:8px">📝 Passer l\'évaluation (10 questions)</button>';
   h+='<h3 class="fh">Leçons ('+nb+')</h3>';
   h+=locked?'<p class="mute">🔒 Inscris-toi à cette formation pour lire les leçons.</p>':ls.length?ls.map(function(l,i){
     return '<div class="lrow"><button type="button" class="lmain" data-a="go" data-l="'+l.id+'"><span class="lnum'+(dn[l.id]?' ok':'')+'">'+(dn[l.id]?'✓':(i+1))+'</span><span class="pt2"><b>'+esc(l.title)+'</b><small>'+(l.video_url?'🎬 ':'')+(l.doc_path?'📄 ':'')+(l.image_path?'🖼 ':'')+'</small></span></button>'+(own?'<button type="button" class="chipbtn" data-a="lm" data-l="'+l.id+'" aria-label="Options">⋮</button>':'')+'</div>';
@@ -3010,6 +3013,41 @@ async function voirInscriptions(c){
   if(fv.view!=="ins")return;
   $("fob").innerHTML=r.error?'<p class="msg">'+esc(r.error.message)+'</p>':(r.data&&r.data.length?r.data.map(function(x){return '<div style="padding:10px 0;border-bottom:1px solid var(--line,#E5D9F2)">'+ficheInscription(x)+'</div>'}).join(""):'<p class="mute">Aucune inscription reçue.</p>');
 }
+async function creerEval(c){
+  var r=await sb.rpc("eval_lire",{cid:c.id});
+  if(r.error){alert(r.error.message);return}
+  var old=r.data||[],body='';
+  for(var i=0;i<10;i++){
+    var o=old[i]||{q:"",c:["","",""],r:0};
+    body+='<p style="margin:10px 0 4px"><b>Question '+(i+1)+'</b></p><input class="field" id="eq'+i+'" maxlength="300" placeholder="Question" value="'+esc(o.q)+'">';
+    for(var j=0;j<3;j++)body+='<input class="field" id="ec'+i+'_'+j+'" maxlength="200" placeholder="Réponse '+"ABC"[j]+'" value="'+esc(o.c[j])+'">';
+    body+='<select class="field" id="er'+i+'" aria-label="Bonne réponse">'+[0,1,2].map(function(j){return '<option value="'+j+'"'+(+o.r===j?' selected':'')+'>Bonne réponse : '+"ABC"[j]+'</option>'}).join("")+'</select>';
+  }
+  askForm("Évaluation : "+c.title,'<div style="max-height:60vh;overflow-y:auto">'+body+'</div>',"Enregistrer",async function(){
+    var q=[];
+    for(var i=0;i<10;i++){
+      var ch=[0,1,2].map(function(j){return $("ec"+i+"_"+j).value.trim()}),t=$("eq"+i).value.trim();
+      if(!t||ch.indexOf("")>=0)return "Complète la question "+(i+1)+".";
+      q.push({q:t,c:ch,r:+$("er"+i).value});
+    }
+    var s=await sb.rpc("eval_enregistrer",{cid:c.id,q:q});
+    if(s.error)return s.error.message;
+  });
+}
+async function passerEval(c){
+  var r=await sb.rpc("eval_lire",{cid:c.id});
+  if(r.error){alert(r.error.message);return}
+  var q=r.data;
+  if(!q){alert("Le formateur n'a pas encore ajouté les questions.");return}
+  var body=q.map(function(x,i){return '<p style="margin:12px 0 4px"><b>'+(i+1)+'. '+esc(x.q)+'</b></p>'+x.c.map(function(t,j){return '<label style="display:block;padding:6px 0"><input type="radio" name="ev'+i+'" value="'+j+'"> '+esc(t)+'</label>'}).join("")}).join("");
+  askForm("Évaluation : "+c.title,'<div style="max-height:60vh;overflow-y:auto">'+body+'</div>',"Envoyer mes réponses",async function(){
+    var rep=q.map(function(x,i){var e=document.querySelector('input[name="ev'+i+'"]:checked');return e?+e.value:null});
+    if(rep.indexOf(null)>=0)return "Réponds aux 10 questions.";
+    var s=await sb.rpc("eval_repondre",{cid:c.id,reponses:rep});
+    if(s.error)return s.error.message;
+    setTimeout(function(){alert("Ta note : "+s.data+" / 10")},100);
+  });
+}
 async function foAction(a,el){
   var c=courseOf(fv.cid);
   if(a==="go"){openLesson(el.dataset.l);return}
@@ -3035,6 +3073,8 @@ async function foAction(a,el){
   }
   if(a==="cert"){showCert(c.id);return}
   if(a==="ins"){voirInscriptions(c);return}
+  if(a==="evq"){creerEval(c);return}
+  if(a==="eva"){passerEval(c);return}
   if(a==="ec"){editCourse(c);return}
   if(a==="al"){editLesson(c,null);return}
   if(a==="pub"){
