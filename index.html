@@ -7734,5 +7734,22 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 </script>
 <!-- ===== Fin installation ===== -->
 <script src="push.js"></script>
+<script>
+/* mot de passe visible à la demande */
+(function(){
+  [].forEach.call(document.querySelectorAll('input[type="password"]'),function(i){
+    var boite=document.createElement("span");boite.style.cssText="display:block;position:relative";
+    var cs=getComputedStyle(i),mb=cs.marginBottom,mt=cs.marginTop;
+    i.parentNode.insertBefore(boite,i);boite.appendChild(i);
+    boite.style.marginTop=mt;boite.style.marginBottom=mb;i.style.margin="0";i.style.width="100%";i.style.boxSizing="border-box";i.style.paddingRight="48px";
+    var b=document.createElement("button");b.type="button";
+    b.style.cssText="position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;width:40px;height:40px;cursor:pointer";
+    function peindre(){var v=i.type==="text";b.textContent=v?"🙈":"👁";b.setAttribute("aria-label",v?"Masquer le mot de passe":"Afficher le mot de passe");b.setAttribute("aria-pressed",v?"true":"false")}
+    b.onclick=function(){i.type=i.type==="password"?"text":"password";peindre()};
+    peindre();boite.appendChild(b);
+    if(i.form)i.form.addEventListener("submit",function(){i.type="password";peindre()});
+  });
+})();
+</script>
 </body>
 </html>
