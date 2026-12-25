@@ -5663,7 +5663,7 @@ var PAGES=(function(){
   if(cu&&r.error&&isNetErr(r.error)){start(cu,true);return}
   $("auth").hidden=false;loadSettings();
 })();
-window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},open:function(id){return open(id)},reload:function(){return loadConvs()},cur:function(){return cur},names:function(){return names}};
+window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},open:function(id){return open(id)},reload:function(){return loadConvs()},friends:function(){return loadFriends()},cur:function(){return cur},names:function(){return names}};
 })();
 </script>
 <!-- ===== Claviers Fon et Ewe : ajout autonome, ne modifie rien du code existant ===== -->
@@ -6430,6 +6430,11 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 #ndl .ndrow.unread{background:var(--input,#F1EAF9)}
 #ndl .ndrow b{font-weight:700}
 #ndl .ndrow small{display:block;color:var(--mute,#7A6C93);font-size:12px;margin-top:2px}
+#ndl .ndinv{display:block;padding:12px 14px;border-bottom:1px solid var(--line,#E5D9F2);background:var(--input,#F1EAF9)}
+#ndl .ndinv small{display:block;color:var(--mute,#7A6C93);font-size:12px}
+#ndl .ndact{display:flex;gap:8px;margin-top:8px}
+#ndl .ndact button{border:0;border-radius:16px;padding:7px 16px;font:inherit;font-size:13px;cursor:pointer;background:var(--me,#7B2FF7);color:#fff}
+#ndl .ndact button[data-r="0"]{background:var(--line,#E5D9F2);color:var(--ink,#1E1033)}
 #ndl .ndem{padding:30px 16px;text-align:center;color:var(--mute,#7A6C93);font-size:14px}
 #pginv{max-width:420px;width:94vw;border:0;border-radius:16px;padding:0;background:var(--panel,#fff);color:var(--ink,#1E1033)}
 #pginv::backdrop{background:rgba(0,0,0,.4)}
@@ -6540,7 +6545,20 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   });
 
   /* ---------- Notifications ---------- */
-  var ndlg=null,items=[],uid=null,bellEl=null;
+  var ndlg=null,items=[],uid=null,bellEl=null,invs=[];
+  async function loadInvites(){
+    var r=await sbc().rpc("my_friendships");
+    if(r.error)throw r.error;
+    invs=(r.data||[]).filter(function(f){return f.status==="pending"&&f.incoming});
+  }
+  async function answer(b){
+    b.disabled=true;
+    var r=await sbc().rpc("respond_friend_request",{fid:+b.dataset.fid,accept:b.dataset.r==="1"});
+    if(r.error){alert(r.error.message);b.disabled=false;return}
+    invs=invs.filter(function(f){return String(f.fid)!==b.dataset.fid});
+    render();refreshBadge();
+    try{await window.FACTTOS.friends()}catch(e){}
+  }
   function timeAgo(iso){
     var s=Math.max(1,Math.floor((Date.now()-new Date(iso).getTime())/1000));
     if(s<60)return "à l'instant";
@@ -6588,6 +6606,8 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     ndlg.addEventListener("click",function(e){if(e.target===ndlg)ndlg.close()});
     ndlg.addEventListener("cancel",function(e){e.preventDefault();ndlg.close()});
     $("ndl").addEventListener("click",function(e){
+      var a=e.target.closest("button[data-r]");if(a){answer(a);return}
+      var p=e.target.closest("button[data-u]");if(p){ndlg.close();if(window.viewProfile)window.viewProfile(p.dataset.u);return}
       var b=e.target.closest(".ndrow");if(!b)return;
       var n=items[+b.dataset.i];if(!n)return;
       openNotif(n);
@@ -6595,19 +6615,27 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   }
   function render(){
     var box=$("ndl");if(!box)return;
-    if(!items.length){box.innerHTML='<div class="ndem">Aucune notification pour le moment.</div>';return}
-    box.innerHTML=items.map(function(n,i){
+    if(!items.length&&!invs.length){box.innerHTML='<div class="ndem">Aucune notification pour le moment.</div>';return}
+    box.innerHTML=invs.map(function(f){
+      return '<div class="ndinv"><small>👥 Invitation d\'amitié</small><b>'+esc(f.other_name)+'</b> veut devenir votre ami'
+        +'<div class="ndact"><button type="button" data-r="1" data-fid="'+esc(f.fid)+'">Accepter</button>'
+        +'<button type="button" data-r="0" data-fid="'+esc(f.fid)+'">Refuser</button>'
+        +'<button type="button" data-u="'+esc(f.other_id)+'">Profil</button></div></div>';
+    }).join("")+items.map(function(n,i){
+      var type=n.kind==="page_invite"?"📄 Invitation à aimer une page":"💬 Mention";
       return '<button type="button" class="ndrow'+(n.is_read?"":" unread")+'" data-i="'+i+'">'
-        +'<span><span>'+label(n)+'</span><small>'+timeAgo(n.created_at)+'</small></span></button>';
+        +'<span><small>'+type+'</small><span>'+label(n)+'</span><small>'+timeAgo(n.created_at)+'</small></span></button>';
     }).join("");
   }
   async function refreshBadge(){
     if(!sbc()||!uid)return;
-    try{
-      var r=await sbc().rpc("notifications_unread_count");
-      var n=r.data||0,d=$("nbdot");
-      if(d){d.textContent=n>99?"99+":n;d.classList.toggle("on",n>0)}
-    }catch(e){}
+    var n=0;
+    try{var r=await sbc().rpc("notifications_unread_count");n=+r.data||0}catch(e){}
+    try{await loadInvites()}catch(e){}
+    n+=invs.length;
+    var d=$("nbdot");
+    if(d){d.textContent=n>99?"99+":n;d.classList.toggle("on",n>0)}
+    if(bellEl)bellEl.setAttribute("aria-label",n?"Notifications : "+n+" nouvelles":"Notifications");
   }
   async function openNotifs(){
     buildUI();ndlg.showModal();
@@ -6616,6 +6644,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       var r=await sbc().rpc("notifications_list",{p_before:null,p_lim:30});
       if(r.error)throw r.error;
       items=r.data||[];
+      try{await loadInvites()}catch(e){}
       render();
       await sbc().rpc("notifications_mark_read",{p_id:null});
       items.forEach(function(n){n.is_read=true});
@@ -6692,7 +6721,9 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     if(!(window.FACTTOS&&window.FACTTOS.sb)){setTimeout(initWhenReady,400);return}
     var tryUid=setInterval(function(){
       var m=window.FACTTOS.me&&window.FACTTOS.me();
-      if(m&&m.id){uid=m.id;clearInterval(tryUid);buildUI();refreshBadge();}
+      if(m&&m.id){uid=m.id;clearInterval(tryUid);buildUI();refreshBadge();
+        setInterval(function(){if(!document.hidden)refreshBadge()},15000);
+        document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshBadge()});}
     },600);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initWhenReady);else initWhenReady();
