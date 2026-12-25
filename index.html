@@ -2823,6 +2823,8 @@ async function loadFormation(){
     sb.rpc("list_courses"),sb.rpc("can_teach")]);
   if(a[1].error)throw a[1].error;
   cats=a[0].data||[];courses=a[1].data||[];canTeach=a[2].data===true;
+  var d=await sb.rpc("mes_demandes");
+  (d.data||[]).forEach(function(x){var c=courseOf(x.cid);if(c)c.statut=x.etat});
 }
 async function openFormation(){
   if(offlineMode){alert("Connexion internet nécessaire pour accéder aux formations.");return}
@@ -2948,7 +2950,7 @@ function renderCourse(){
       if(nx)h+='<button type="button" class="send full" data-a="go" data-l="'+nx.id+'" style="margin-bottom:8px">'+(done?"Continuer":"Commencer")+'</button>';
       if(c.completed)h+='<button type="button" class="send full" data-a="cert" style="margin-bottom:8px;background:#16A34A">🏅 Mon attestation</button>';
     }else{
-      h+='<button type="button" class="send full" data-a="enroll" style="margin:12px 0 8px">S\'inscrire à cette formation</button>';
+      h+=c.statut==="en_attente"?'<p style="margin:12px 0">⏳ Inscription en attente d\'approbation par le formateur.</p>':(c.statut==="refusee"?'<p style="margin:12px 0 0">❌ Ta demande a été refusée. Tu peux en envoyer une nouvelle.</p>':'')+'<button type="button" class="send full" data-a="enroll" style="margin:12px 0 8px">S\'inscrire à cette formation</button>';
     }
   }
   if(c.enrolled&&c.completed)h+='<button type="button" class="send full" data-a="eva" style="margin-bottom:8px">📝 Passer l\'évaluation (10 questions)</button>';
@@ -3000,13 +3002,26 @@ function formInscription(c){
     if(mots()>200)return "La motivation dépasse 200 mots.";
     var r=await sb.rpc("inscrire",p);
     if(r.error)return r.error.message;
-    c.enrolled=true;await loadCourse(c.id);renderFo();
+    c.statut="en_attente";renderFo();
+    setTimeout(function(){alert("Demande envoyée. Tu pourras suivre le cours après son approbation.")},100);
   });
   $("imot").oninput=function(){$("imc").textContent=mots()+" / 200 mots"};
 }
 function ficheInscription(x){
-  return '<details style="overflow-wrap:anywhere"><summary><b>'+esc(x.nom)+'</b> · '+esc(x.formation)+'</summary><p style="margin:6px 0">Sexe : '+esc(x.sexe)+'<br>Email : '+esc(x.email)+'<br>Nationalité : '+esc(x.nationalite)+'<br>Contact : '+esc(x.contact)+'<br>Date : '+new Date(x.created_at).toLocaleDateString("fr-FR")+'</p><p style="margin:0;white-space:pre-wrap">'+esc(x.motivation)+'</p></details>';
+  return '<details style="overflow-wrap:anywhere"><summary><b>'+esc(x.nom)+'</b> · '+esc(x.formation)+'</summary><p style="margin:6px 0">Sexe : '+esc(x.sexe)+'<br>Email : '+esc(x.email)+'<br>Nationalité : '+esc(x.nationalite)+'<br>Contact : '+esc(x.contact)+'<br>Date : '+new Date(x.created_at).toLocaleDateString("fr-FR")+'</p><p style="margin:0;white-space:pre-wrap">'+esc(x.motivation)+'</p></details><div style="margin-top:8px">'
+    +(x.statut==="en_attente"?'<button type="button" class="chipbtn" data-dec="1" data-iid="'+x.id+'">✅ Approuver</button> <button type="button" class="chipbtn" data-dec="0" data-iid="'+x.id+'">Refuser</button>':(x.statut==="approuvee"?"✅ Approuvée":"❌ Refusée"))+'</div>';
 }
+document.addEventListener("click",async function(e){
+  var b=e.target.closest&&e.target.closest("button[data-dec]");if(!b)return;
+  var ok=b.dataset.dec==="1",box=b.parentNode;
+  if(!ok&&!confirm("Refuser cette inscription ?"))return;
+  b.disabled=true;
+  var r=await sb.rpc("decider_inscription",{iid:+b.dataset.iid,accepter:ok});
+  if(r.error){alert(r.error.message);b.disabled=false;return}
+  box.textContent=ok?"✅ Approuvée":"❌ Refusée";
+});
+window.ficheInscription=ficheInscription;
+window.viewProfile=function(id){viewProfile(id)};
 async function voirInscriptions(c){
   fv.view="ins";$("fot").textContent="Inscriptions";$("fob").innerHTML='<div class="empty">Chargement…</div>';
   var r=await sb.rpc("inscriptions_recues",{p_cid:c.id});
@@ -6740,7 +6755,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       items.forEach(function(n){n.is_read=true});
       refreshBadge();
     }catch(e){
-      var box=$("ndl");if(box)box.innerHTML='<div class="ndem">Impossible de charger les notifications.</div>';
+      var box=$("ndl");if(box)box.innerHTML='<div class="ndem">Impossible de charger les notifications.<br><small>'+esc(e&&e.message||e)+'</small></div>';
     }
   }
   function box_loading(){var b=$("ndl");if(b)b.innerHTML='<div class="ndem">Chargement…</div>'}
