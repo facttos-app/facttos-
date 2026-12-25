@@ -5556,7 +5556,7 @@ var PAGES=(function(){
       +'<div class="mute">'+esc(pg.pcategory)+' · '+pl(pg.pfollowers,"abonné")+'</div>'
       +(pg.pabout?'<p style="margin:8px 0 0;overflow-wrap:anywhere">'+esc(pg.pabout).replace(/\n/g,"<br>")+'</p>':'')
       +(mine?'':'<div style="margin-top:10px"><button type="button" class="pgfol'+(pg.pfollow?' on':'')+'" data-fol="'+pg.pid+'" data-v="'+(pg.pfollow?1:0)+'">'+(pg.pfollow?'Aimé ✓':'Aimer')+'</button></div>')
-      +'</div>';
+      +'<div style="margin-top:10px"><button type="button" class="pgsh" data-lien="'+pg.pid+'">🔗 Partager le lien de la page</button></div></div>';
     if(mine)h+='<div class="pgcard"><textarea id="pgtxt" class="pgin" rows="3" maxlength="2000" placeholder="Écris une publication…"></textarea><div id="pgprev"></div>'
       +'<div style="display:flex;gap:8px;align-items:center"><button type="button" id="pgph" class="pgfol on">📷 Photo</button><span style="flex:1"></span><button type="button" id="pgpub" class="pgfol">Publier</button></div>'
       +'<input id="pgfile" type="file" accept="image/*" hidden></div>';
@@ -7798,6 +7798,37 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     b.onclick=function(){i.type=i.type==="password"?"text":"password";peindre()};
     peindre();boite.appendChild(b);
     if(i.form)i.form.addEventListener("submit",function(){i.type="password";peindre()});
+  });
+})();
+</script>
+<script>
+/* lien public d'une page */
+(function(){
+  var CLE="factos_lien_page",id=new URLSearchParams(location.search).get("page");
+  function ok(v){return /^[0-9a-zA-Z-]{1,40}$/.test(v||"")}
+  if(ok(id)){
+    try{localStorage.setItem(CLE,id)}catch(e){}
+    history.replaceState(null,"",location.pathname+location.hash);
+  }else{try{id=localStorage.getItem(CLE)}catch(e){id=null}}
+  if(ok(id)){
+    var inscriptionProposee=false,essais=0;
+    var t=setInterval(function(){
+      var moi=window.FACTTOS&&window.FACTTOS.me();
+      if(moi&&window.PAGES){
+        clearInterval(t);try{localStorage.removeItem(CLE)}catch(e){}
+        window.PAGES.open();window.PAGES.openPage(id);return;
+      }
+      var a=document.getElementById("auth"),n=document.getElementById("an"),b=document.getElementById("at");
+      if(!inscriptionProposee&&++essais>3&&a&&!a.hidden&&n&&b){inscriptionProposee=true;if(n.hidden)b.click()}
+    },500);
+  }
+  document.addEventListener("click",async function(e){
+    var b=e.target.closest&&e.target.closest("button[data-lien]");if(!b)return;
+    var url=location.origin+location.pathname+"?page="+encodeURIComponent(b.dataset.lien);
+    try{
+      if(navigator.share){await navigator.share({title:"FACTOS BEN",text:"Découvre cette page sur FACTOS BEN",url:url});return}
+      await navigator.clipboard.writeText(url);alert("Lien copié.");
+    }catch(x){if(!x||x.name!=="AbortError")prompt("Copie ce lien :",url)}
   });
 })();
 </script>
