@@ -3127,9 +3127,9 @@ document.addEventListener("click",function(e){
   if(!e.target.closest||!e.target.closest("#cedl")||!attCv)return;
   var l=document.createElement("a");l.href=attCv.toDataURL("image/png");l.download="certificat-fin-de-formation.png";l.click();
 });
-function reduireImage(f){return new Promise(function(ok,ko){
+function reduireImage(f,max){return new Promise(function(ok,ko){
   var u=URL.createObjectURL(f),i=new Image();
-  i.onload=function(){var k=Math.min(1,400/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/png"))};
+  i.onload=function(){var k=Math.min(1,(max||400)/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/png"))};
   i.onerror=function(){ko(new Error("Image illisible"))};i.src=u;
 })}
 async function ficheCentre(c){
@@ -3177,21 +3177,47 @@ function corrigerCopie(c,k,qs){
     this.disabled=false;
   };
 }
-var CHAMPS_F=[["competences","Compétences"],["diplomes","Diplômes"],["autres","Autres informations"]];
+var ONGLETS_F=[["Identité",[["nom","Nom et prénoms"],["fonction","Fonction"],["pays","Pays"],["ville","Ville"]]],
+ ["À propos",[["biographie","Biographie",1],["presentation","Présentation",1],["parcours","Parcours",1]]],
+ ["Expertise",[["domaines","Domaines",1],["specialites","Spécialités",1],["competences","Compétences",1]]],
+ ["Qualifications",[["diplomes","Diplômes",1],["certifications","Certifications",1],["experiences","Expériences",1]]],
+ ["Pédagogie",[["methodes","Méthodes",1],["publics","Publics cibles",1],["langues","Langues",1]]],
+ ["Présence professionnelle",[["reseaux","Réseaux sociaux (liens)",1],["portfolio","Portfolio (lien)"],["video","Vidéo (lien)"]]]];
+function donneesF(r){var f=r||{};return f.data||{competences:f.competences,diplomes:f.diplomes,biographie:f.autres}}
+function barreF(){return '<div class="fchips" style="padding:0 0 10px;flex-wrap:wrap">'+ONGLETS_F.map(function(o,i){return '<button type="button" class="fc'+(i?'':' on')+'" data-of="'+i+'">'+(i+1)+'. '+o[0]+'</button>'}).join("")+'</div>'}
+function activerOnglets(box){
+  [].forEach.call(box.querySelectorAll("[data-of]"),function(b){b.onclick=function(){
+    [].forEach.call(box.querySelectorAll("[data-of]"),function(x){x.classList.toggle("on",x===b)});
+    [].forEach.call(box.querySelectorAll("[data-pan]"),function(p){p.hidden=p.dataset.pan!==b.dataset.of});
+  }});
+}
 async function mesInfos(){
   var r=await sb.rpc("formateur_lire",{uid:me.id});if(r.error){alert(r.error.message);return}
-  var v=r.data||{};
-  askForm("Mes informations",'<p class="mute">Visibles par tes étudiants.</p>'+CHAMPS_F.map(function(f){return '<label>'+f[1]+'<textarea class="field" id="f_'+f[0]+'" rows="4" maxlength="2000">'+esc(v[f[0]]||"")+'</textarea></label>'}).join(""),"Enregistrer",async function(){
-    var q=await sb.rpc("formateur_enregistrer",{p_competences:$("f_competences").value,p_diplomes:$("f_diplomes").value,p_autres:$("f_autres").value});
+  var v=donneesF(r.data);
+  var body='<p class="mute">Visible par tes étudiants.</p>'+barreF()+ONGLETS_F.map(function(o,i){
+    return '<div data-pan="'+i+'"'+(i?' hidden':'')+'>'+(i?'':'<label>Photo<input class="field" id="f_photo" type="file" accept="image/*"></label>'+(v.photo?'<p class="mute">Sans nouveau fichier, la photo actuelle est gardée.</p>':''))
+      +o[1].map(function(f){return '<label>'+f[1]+(f[2]?'<textarea class="field" id="f_'+f[0]+'" rows="3" maxlength="1500">'+esc(v[f[0]]||"")+'</textarea>':'<input class="field" id="f_'+f[0]+'" maxlength="200" value="'+esc(v[f[0]]||"")+'">')+'</label>'}).join("")+'</div>';
+  }).join("");
+  askForm("Mon profil de formateur",body,"Enregistrer",async function(){
+    var d={};
+    ONGLETS_F.forEach(function(o){o[1].forEach(function(f){d[f[0]]=$("f_"+f[0]).value.trim()})});
+    try{d.photo=$("f_photo").files[0]?await reduireImage($("f_photo").files[0],256):(v.photo||"")}catch(e){return e.message}
+    var q=await sb.rpc("formateur_sauver",{p_data:d});
     if(q.error)return q.error.message;
   });
+  activerOnglets($("fm2b"));
 }
+function texteF(t){return esc(t).replace(/https?:\/\/[^\s<]+/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>'})}
 async function voirFormateur(c){
   var r=await sb.rpc("formateur_lire",{uid:c.author_id});if(r.error){alert(r.error.message);return}
-  var v=r.data||{};
+  var v=donneesF(r.data);
   fv.view="ins";$("fot").textContent="Le formateur";
-  var h=CHAMPS_F.filter(function(f){return v[f[0]]}).map(function(f){return '<h3 class="fh">'+f[1]+'</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(v[f[0]])+'</p>'}).join("");
-  $("fob").innerHTML='<h3>'+esc(c.author_name||"Formateur")+'</h3>'+(h||'<p class="mute">Le formateur n\'a pas encore rempli ses informations.</p>');
+  $("fob").innerHTML=(/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v.photo||"")?'<img alt="Photo du formateur" src="'+v.photo+'" style="width:96px;height:96px;border-radius:50%;object-fit:cover">':'')
+    +'<h3>'+esc(v.nom||c.author_name||"Formateur")+'</h3>'+barreF()+ONGLETS_F.map(function(o,i){
+      var h=o[1].filter(function(f){return f[0]!=="nom"&&v[f[0]]}).map(function(f){return '<h3 class="fh">'+f[1]+'</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+texteF(v[f[0]])+'</p>'}).join("");
+      return '<div data-pan="'+i+'"'+(i?' hidden':'')+'>'+(h||'<p class="mute">Rien de renseigné.</p>')+'</div>';
+    }).join("");
+  activerOnglets($("fob"));
 }
 async function foAction(a,el){
   var c=courseOf(fv.cid);
