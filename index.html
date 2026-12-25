@@ -2994,12 +2994,14 @@ function formInscription(c){
     +inp("inom","Nom et prénoms")
     +'<select class="field" id="isex" aria-label="Sexe" required><option value="">Sexe</option><option>Féminin</option><option>Masculin</option></select>'
     +inp("imail","Email","email",me.email)+inp("inat","Nationalité")+inp("itel","Contact (téléphone)","tel")
-    +'<textarea class="field" id="imot" rows="6" maxlength="2000" placeholder="Motivation pour la formation (200 mots maximum)" aria-label="Motivation" required></textarea><p class="mute" id="imc" style="margin:0 0 6px">0 / 200 mots</p>';
+    +'<textarea class="field" id="imot" rows="6" maxlength="2000" placeholder="Motivation pour la formation (200 mots maximum)" aria-label="Motivation" required></textarea><p class="mute" id="imc" style="margin:0 0 6px">0 / 200 mots</p>'
+    +'<textarea class="field" id="iatt" rows="4" maxlength="2000" placeholder="Mes attentes : qu’attends-tu de cette formation ? (200 mots maximum)" aria-label="Mes attentes" required></textarea>';
   function mots(){var t=$("imot").value.trim();return t?t.split(/\s+/).length:0}
   askForm("Inscription : "+c.title,body,"S'inscrire",async function(){
-    var p={cid:c.id,p_nom:$("inom").value.trim(),p_sexe:$("isex").value,p_email:$("imail").value.trim(),p_nationalite:$("inat").value.trim(),p_contact:$("itel").value.trim(),p_motivation:$("imot").value.trim()};
-    if(!p.p_nom||!p.p_sexe||!p.p_email||!p.p_nationalite||!p.p_contact||!p.p_motivation)return "Remplis tous les champs.";
+    var p={cid:c.id,p_nom:$("inom").value.trim(),p_sexe:$("isex").value,p_email:$("imail").value.trim(),p_nationalite:$("inat").value.trim(),p_contact:$("itel").value.trim(),p_motivation:$("imot").value.trim(),p_attentes:$("iatt").value.trim()};
+    if(!p.p_nom||!p.p_sexe||!p.p_email||!p.p_nationalite||!p.p_contact||!p.p_motivation||!p.p_attentes)return "Remplis tous les champs.";
     if(mots()>200)return "La motivation dépasse 200 mots.";
+    if(p.p_attentes.split(/\s+/).length>200)return "Tes attentes dépassent 200 mots.";
     var r=await sb.rpc("inscrire",p);
     if(r.error)return r.error.message;
     c.statut="en_attente";renderFo();
@@ -3008,7 +3010,7 @@ function formInscription(c){
   $("imot").oninput=function(){$("imc").textContent=mots()+" / 200 mots"};
 }
 function ficheInscription(x){
-  return '<div style="overflow-wrap:anywhere;text-align:left"><b>'+esc(x.formation)+'</b><p style="margin:6px 0">Nom et prénoms : '+esc(x.nom)+'<br>Sexe : '+esc(x.sexe)+'<br>Email : '+esc(x.email)+'<br>Nationalité : '+esc(x.nationalite)+'<br>Contact : '+esc(x.contact)+'<br>Date : '+new Date(x.created_at).toLocaleDateString("fr-FR")+'</p><p style="margin:0">Motivation :</p><p style="margin:0;white-space:pre-wrap">'+esc(x.motivation)+'</p></div><div style="margin-top:8px">'
+  return '<div style="overflow-wrap:anywhere;text-align:left"><b>'+esc(x.formation)+'</b><p style="margin:6px 0">Nom et prénoms : '+esc(x.nom)+'<br>Sexe : '+esc(x.sexe)+'<br>Email : '+esc(x.email)+'<br>Nationalité : '+esc(x.nationalite)+'<br>Contact : '+esc(x.contact)+'<br>Date : '+new Date(x.created_at).toLocaleDateString("fr-FR")+'</p><p style="margin:0">Motivation :</p><p style="margin:0;white-space:pre-wrap">'+esc(x.motivation)+'</p><p style="margin:6px 0 0">Mes attentes :</p><p style="margin:0;white-space:pre-wrap">'+esc(x.attentes||"—")+'</p></div><div style="margin-top:8px">'
     +(x.statut==="en_attente"?'<button type="button" class="chipbtn" data-dec="1" data-iid="'+x.id+'">✅ Approuver</button> <button type="button" class="chipbtn" data-dec="0" data-iid="'+x.id+'">❌ Rejeter</button>':(x.statut==="approuvee"?"✅ Approuvée":x.statut==="refusee"?"❌ Refusée":"Validation pas encore activée : exécute validation.sql"))+'</div>';
 }
 document.addEventListener("click",async function(e){
@@ -3022,6 +3024,7 @@ document.addEventListener("click",async function(e){
 });
 window.ficheInscription=ficheInscription;
 window.viewProfile=function(id){viewProfile(id)};
+window.ouvrirFormation=async function(cid){await openFormation();if(courseOf(cid))await openCourse(cid)};
 async function voirInscriptions(c){
   fv.view="ins";$("fot").textContent="Inscriptions";$("fob").innerHTML='<div class="empty">Chargement…</div>';
   var r=await sb.rpc("inscriptions_recues",{p_cid:c.id});
@@ -6642,7 +6645,8 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   });
 
   /* ---------- Notifications ---------- */
-  var ndlg=null,items=[],uid=null,bellEl=null,invs=[],insc=[];
+  var ndlg=null,items=[],uid=null,bellEl=null,invs=[],insc=[],dec=[];
+  async function loadDec(){var r=await sbc().rpc("mes_decisions");if(r.error)throw r.error;dec=r.data||[]}
   async function loadInsc(){var r=await sbc().rpc("inscriptions_recues",{p_cid:null});if(r.error)throw r.error;insc=r.data||[]}
   async function loadInvites(){
     var r=await sbc().rpc("my_friendships");
@@ -6704,6 +6708,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     ndlg.addEventListener("click",function(e){if(e.target===ndlg)ndlg.close()});
     ndlg.addEventListener("cancel",function(e){e.preventDefault();ndlg.close()});
     $("ndl").addEventListener("click",function(e){
+      var g=e.target.closest("button[data-go]");if(g){ndlg.close();window.ouvrirFormation(g.dataset.go);return}
       var a=e.target.closest("button[data-r]");if(a){answer(a);return}
       var p=e.target.closest("button[data-u]");if(p){ndlg.close();if(window.viewProfile)window.viewProfile(p.dataset.u);return}
       var b=e.target.closest(".ndrow");if(!b)return;
@@ -6713,8 +6718,13 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   }
   function render(){
     var box=$("ndl");if(!box)return;
-    if(!items.length&&!invs.length&&!insc.length){box.innerHTML='<div class="ndem">Aucune notification pour le moment.</div>';return}
-    box.innerHTML=invs.map(function(f){
+    if(!items.length&&!invs.length&&!insc.length&&!dec.length){box.innerHTML='<div class="ndem">Aucune notification pour le moment.</div>';return}
+    box.innerHTML=dec.map(function(x){
+      var ok=x.etat==="approuvee";
+      return '<div class="ndinv"'+(x.vue?' style="background:none"':'')+'><small>'+(ok?"✅ Inscription approuvée":"❌ Inscription rejetée")+'</small>'
+        +(ok?"Tu peux commencer la formation ":"Ta demande n\'a pas été retenue pour ")+'<b>'+esc(x.formation)+'</b><small>'+timeAgo(x.quand)+'</small>'
+        +(ok?'<div class="ndact"><button type="button" data-go="'+x.cid+'">▶ Commencer la formation</button></div>':'')+'</div>';
+    }).join("")+invs.map(function(f){
       return '<div class="ndinv"><small>👥 Invitation d\'amitié</small><b>'+esc(f.other_name)+'</b> veut devenir votre ami'
         +'<div class="ndact"><button type="button" data-r="1" data-fid="'+esc(f.fid)+'">Accepter</button>'
         +'<button type="button" data-r="0" data-fid="'+esc(f.fid)+'">Refuser</button>'
@@ -6733,6 +6743,8 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     try{var r=await sbc().rpc("notifications_unread_count");n=+r.data||0}catch(e){}
     try{await loadInvites()}catch(e){}
     n+=invs.length;
+    try{await loadDec()}catch(e){}
+    n+=dec.filter(function(x){return !x.vue}).length;
     try{await loadInsc()}catch(e){}
     n+=insc.filter(function(x){return !x.vue}).length;
     var d=$("nbdot");
@@ -6748,7 +6760,10 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       items=r.data||[];
       try{await loadInvites()}catch(e){}
       try{await loadInsc()}catch(e){}
+      try{await loadDec()}catch(e){}
       render();
+      var nv=dec.filter(function(x){return !x.vue}).map(function(x){return x.id});
+      if(nv.length){var rd=await sbc().rpc("mes_decisions_vues",{ids:nv});if(!rd.error)dec.forEach(function(x){x.vue=true})}
       var vus=insc.filter(function(x){return !x.vue}).map(function(x){return x.id});
       if(vus.length){var rv=await sbc().rpc("inscriptions_marquer_vues",{ids:vus});if(!rv.error)insc.forEach(function(x){x.vue=true})}
       await sbc().rpc("notifications_mark_read",{p_id:null});
