@@ -6562,7 +6562,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     var box=$("fchips");
     if(!box||!bellEl)return;
     var fav=Array.prototype.slice.call(box.querySelectorAll("button.fc")).filter(function(b){return b.dataset.f==="fav"})[0];
-    if(!fav){if(bellEl.parentNode!==box)box.appendChild(bellEl);return}
+    if(!fav)return; /* les puces ne sont pas encore affichées : on attend plutôt que d'afficher la cloche au mauvais endroit */
     if(bellEl.parentNode!==box||bellEl.nextSibling!==fav)box.insertBefore(bellEl,fav);
   }
   function watchFchips(){
