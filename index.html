@@ -3008,17 +3008,17 @@ function formInscription(c){
   $("imot").oninput=function(){$("imc").textContent=mots()+" / 200 mots"};
 }
 function ficheInscription(x){
-  return '<details style="overflow-wrap:anywhere"><summary><b>'+esc(x.nom)+'</b> · '+esc(x.formation)+'</summary><p style="margin:6px 0">Sexe : '+esc(x.sexe)+'<br>Email : '+esc(x.email)+'<br>Nationalité : '+esc(x.nationalite)+'<br>Contact : '+esc(x.contact)+'<br>Date : '+new Date(x.created_at).toLocaleDateString("fr-FR")+'</p><p style="margin:0;white-space:pre-wrap">'+esc(x.motivation)+'</p></details><div style="margin-top:8px">'
-    +(x.statut==="en_attente"?'<button type="button" class="chipbtn" data-dec="1" data-iid="'+x.id+'">✅ Approuver</button> <button type="button" class="chipbtn" data-dec="0" data-iid="'+x.id+'">Refuser</button>':(x.statut==="approuvee"?"✅ Approuvée":"❌ Refusée"))+'</div>';
+  return '<div style="overflow-wrap:anywhere;text-align:left"><b>'+esc(x.formation)+'</b><p style="margin:6px 0">Nom et prénoms : '+esc(x.nom)+'<br>Sexe : '+esc(x.sexe)+'<br>Email : '+esc(x.email)+'<br>Nationalité : '+esc(x.nationalite)+'<br>Contact : '+esc(x.contact)+'<br>Date : '+new Date(x.created_at).toLocaleDateString("fr-FR")+'</p><p style="margin:0">Motivation :</p><p style="margin:0;white-space:pre-wrap">'+esc(x.motivation)+'</p></div><div style="margin-top:8px">'
+    +(x.statut==="en_attente"?'<button type="button" class="chipbtn" data-dec="1" data-iid="'+x.id+'">✅ Approuver</button> <button type="button" class="chipbtn" data-dec="0" data-iid="'+x.id+'">❌ Rejeter</button>':(x.statut==="approuvee"?"✅ Approuvée":x.statut==="refusee"?"❌ Refusée":"Validation pas encore activée : exécute validation.sql"))+'</div>';
 }
 document.addEventListener("click",async function(e){
   var b=e.target.closest&&e.target.closest("button[data-dec]");if(!b)return;
   var ok=b.dataset.dec==="1",box=b.parentNode;
-  if(!ok&&!confirm("Refuser cette inscription ?"))return;
+  if(!ok&&!confirm("Rejeter cette inscription ?"))return;
   b.disabled=true;
   var r=await sb.rpc("decider_inscription",{iid:+b.dataset.iid,accepter:ok});
   if(r.error){alert(r.error.message);b.disabled=false;return}
-  box.textContent=ok?"✅ Approuvée":"❌ Refusée";
+  box.textContent=ok?"✅ Approuvée":"❌ Rejetée";
 });
 window.ficheInscription=ficheInscription;
 window.viewProfile=function(id){viewProfile(id)};
