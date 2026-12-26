@@ -172,6 +172,7 @@ html,body{overflow-x:hidden}
 @keyframes hl{0%,60%{outline:3px solid #FF4D8D}100%{outline:3px solid transparent}}
 .bar{gap:8px;padding:8px;min-width:0;align-items:flex-end}
 .pill{flex:1;min-width:0;display:flex;align-items:center;background:var(--input);border-radius:24px;padding:0 6px 0 6px}
+.pill textarea{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;line-height:22px;padding:11px 4px;outline:0;border-radius:0;resize:none;height:44px;max-height:120px;box-sizing:border-box;overflow-y:auto}
 .pill input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:11px 4px;outline:0;border-radius:0}
 .pill button{flex:none;width:36px;height:36px;font-size:19px;border-radius:50%}
 .sendc{flex:none;width:44px;height:44px;border-radius:50%;background:var(--me);color:#fff;font-size:18px}
@@ -1028,13 +1029,13 @@ function renderChat(){
     var mine=m.sender_id==me.id,first=m.sender_id!==lastSender;lastSender=m.sender_id;
     h+='<div class="b'+(mine?' me':'')+(first?' first':'')+(m.image_path&&!m.body&&!m.reply_to?' img':'')+(m.sticker_path?' stk':'')+'" data-id="'+m.id+'">'
       +(c.group&&!mine&&first?'<span class="who" style="color:'+COLORS[hash(names[m.sender_id]||"?")%COLORS.length]+'">'+esc(names[m.sender_id]||"Compte supprimé")+'</span>':'')
-      +quoteHtml(m)+stickerHtml(m)+photoHtml(m)+voiceHtml(m)+fileHtml(m)+esc(m.body)+'<time>'+(m.edited_at?'modifié · ':'')+hm(m.created_at)+(mine?tickHtml(c,m):'')+'</time></div>';
+      +quoteHtml(m)+stickerHtml(m)+photoHtml(m)+voiceHtml(m)+fileHtml(m)+'<span style="white-space:pre-wrap">'+esc(m.body)+'</span><time>'+(m.edited_at?'modifié · ':'')+hm(m.created_at)+(mine?tickHtml(c,m):'')+'</time></div>';
   });
   h+='</div>';
   if(meBanned)h+='<div class="bar"><span style="color:#D6336C;font-size:14px">Ton compte est suspendu : tu ne peux plus envoyer de messages.</span></div>';
   else if(iBlocked)h+='<div class="bar" style="justify-content:space-between"><span style="color:var(--mute);font-size:14px">Tu as bloqué cette personne.</span><button class="send" id="unb" type="button">Débloquer</button></div>';
   else if(c.group&&c.sendAdm&&!isAdminOf(c))h+='<div class="bar"><span style="color:var(--mute);font-size:14px">Seuls les administrateurs peuvent envoyer des messages dans ce groupe.</span></div>';
-  else h+='<div class="rp" id="rp" hidden></div><form class="bar" id="bar"><div class="pill"><button type="button" id="emo" aria-label="Émojis">😊</button><input type="text" id="txt" placeholder="Message" autocomplete="off" aria-label="Message"><button type="button" id="att" aria-label="Joindre un fichier">📎</button><button type="button" id="pic" aria-label="Caméra">📷</button></div><input type="file" id="file" accept="image/*,video/*" hidden><input type="file" id="fdoc" hidden><input type="file" id="fcam" accept="image/*" capture="environment" hidden><button class="sendc" type="submit" id="sbtn" aria-label="Message vocal">🎤</button></form><div class="bar recbar" id="recbar" hidden></div>';
+  else h+='<div class="rp" id="rp" hidden></div><form class="bar" id="bar"><div class="pill"><button type="button" id="emo" aria-label="Émojis">😊</button><textarea id="txt" rows="1" placeholder="Message" autocomplete="off" aria-label="Message" enterkeyhint="enter"></textarea><button type="button" id="att" aria-label="Joindre un fichier">📎</button><button type="button" id="pic" aria-label="Caméra">📷</button></div><input type="file" id="file" accept="image/*,video/*" hidden><input type="file" id="fdoc" hidden><input type="file" id="fcam" accept="image/*" capture="environment" hidden><button class="sendc" type="submit" id="sbtn" aria-label="Message vocal">🎤</button></form><div class="bar recbar" id="recbar" hidden></div>';
   $("chat").innerHTML=h;renderedFor=c.id;
   if($("txt")){$("txt").value=keep;if(had)$("txt").focus();syncSend()}
   var box=$("msgs");dessinerReactions();box.scrollTop=atBottom?box.scrollHeight:oldTop;
@@ -4314,7 +4315,7 @@ async function openMsgInfo(m){
 $("mix").onclick=function(){$("mi").close()};
 
 /* ---------- Marché ---------- */
-var mkDlg=null,mkQ="",mkCat="",mkMien=false,mkListe=[],mkSig={},mkTok=0;
+var mkDlg=null,mkQ="",mkCat="",mkType="",mkMien=false,mkListe=[],mkSig={},mkTok=0;
 var MK_CATS=["Téléphones et informatique","Mode","Maison","Véhicules","Agriculture et alimentation","Livres et école","Services","Autres"];
 function mkUrl(p){return sb.storage.from("marche").getPublicUrl(p).data.publicUrl}
 function mkOptions(v,tous){return (tous?'<option value="">Toutes les catégories</option>':'')+MK_CATS.map(function(c){return '<option'+(c===v?' selected':'')+'>'+c+'</option>'}).join("")}
@@ -4324,6 +4325,7 @@ function ouvrirMarche(){
     mkDlg.style.cssText="border:0;padding:12px;width:100vw;height:100%;max-width:640px;max-height:100%;box-sizing:border-box;background:var(--panel,#fff);color:var(--ink,#1E1033)";
     mkDlg.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🛒 Marché</h2><button type="button" class="chipbtn" data-mk="fermer">× Fermer</button></div>'
       +'<div style="display:flex;gap:8px;margin:10px 0"><button type="button" class="send" data-mk="publier" style="flex:1">＋ Publier</button><button type="button" class="chipbtn" data-mk="mien">Mes annonces</button></div>'
+      +'<div class="fchips" style="padding:0 0 10px">'+[["","Tout"],["vente","Ventes"],["achat","Achats"]].map(function(x,i){return '<button type="button" class="fc'+(i?'':' on')+'" data-mk="type" data-t="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>'
       +'<input class="field" id="mkq" type="search" placeholder="Rechercher un article ou une ville"><select class="field" id="mkc" aria-label="Catégorie">'+mkOptions("",true)+'</select><div id="mkl"></div>';
     document.body.appendChild(mkDlg);
     var t=null;
@@ -4337,6 +4339,7 @@ async function chargerMarche(){
   var tok=++mkTok,box=$("mkl");box.innerHTML='<p class="mute">Chargement…</p>';
   var q=sb.from("annonces").select("*").order("created_at",{ascending:false}).limit(60);
   if(mkCat)q=q.eq("categorie",mkCat);
+  if(mkType)q=q.eq("type",mkType);
   q=mkMien?q.eq("user_id",me.id):q.eq("vendu",false);
   var m=mkQ.replace(/[^\p{L}\p{N} '-]/gu," ").trim();
   if(m)q=q.or("titre.ilike.%"+m+"%,ville.ilike.%"+m+"%,description.ilike.%"+m+"%");
@@ -4345,14 +4348,14 @@ async function chargerMarche(){
   mkListe=r.data||[];mkSig={};
   if(isAdmin){var s=await sb.from("annonce_signalements").select("annonce_id");(s.data||[]).forEach(function(x){mkSig[x.annonce_id]=(mkSig[x.annonce_id]||0)+1});if(tok!==mkTok)return}
   box.innerHTML=mkListe.length?mkListe.map(function(a){
-    var mien=a.user_id===me.id;
+    var mien=a.user_id===me.id,achat=a.type==="achat";
     function b(k,t){return '<button type="button" class="chipbtn" data-mk="'+k+'" data-id="'+a.id+'">'+t+'</button>'}
     return '<div style="border:1px solid var(--line,#E5D9F2);border-radius:14px;padding:10px;margin-bottom:12px;overflow-wrap:anywhere">'
       +(a.photos.length?'<div style="display:flex;gap:6px;overflow-x:auto">'+a.photos.map(function(p){return '<img loading="lazy" alt="Photo de l\'article" src="'+esc(mkUrl(p))+'" style="height:180px;max-width:100%;border-radius:10px;object-fit:cover">'}).join("")+'</div>':'')
-      +'<h3 style="margin:8px 0 2px">'+esc(a.titre)+(a.vendu?' · Vendu':'')+'</h3><b>'+Number(a.prix).toLocaleString("fr-FR")+' FCFA</b>'
+      +'<h3 style="margin:8px 0 2px">'+esc(a.titre)+(a.vendu?(achat?' · Trouvé':' · Vendu'):'')+'</h3><small class="mute">'+(achat?'🔎 Je cherche à acheter':'🏷 À vendre')+'</small><br><b>'+(achat?(+a.prix?'Budget : '+Number(a.prix).toLocaleString("fr-FR")+' FCFA':'Budget à discuter'):Number(a.prix).toLocaleString("fr-FR")+' FCFA')+'</b>'
       +'<p class="mute" style="margin:4px 0">📍 '+esc(a.ville)+' · '+esc(a.categorie)+' · '+esc(a.vendeur_nom||"")+'</p><p style="white-space:pre-wrap;margin:4px 0 8px">'+esc(a.description)+'</p>'
       +(mkSig[a.id]?'<p class="msg">⚠ '+mkSig[a.id]+' signalement(s)</p>':'')
-      +(mien?b("modifier","✏️ Modifier")+b("vendu",a.vendu?"Remettre en vente":"✅ Vendu"):b("contacter","💬 Contacter le vendeur")+b("signaler","⚑ Signaler"))
+      +(mien?b("modifier","✏️ Modifier")+b("vendu",a.vendu?"Remettre en ligne":achat?"✅ Trouvé":"✅ Vendu"):b("contacter",achat?"💬 Contacter l\'acheteur":"💬 Contacter le vendeur")+b("signaler","⚑ Signaler"))
       +(mien||isAdmin?b("supprimer","🗑 Supprimer"):'')+'</div>';
   }).join(""):'<p class="mute">Aucune annonce.</p>';
 }
@@ -4364,9 +4367,10 @@ function mkPhoto(f){return new Promise(function(ok,ko){
 function mkFormulaire(a){
   if(meBanned){alert("Ton compte est suspendu : tu ne peux pas publier sur le Marché.");return}
   var v=a||{};
-  askForm(a?"Modifier l'annonce":"Publier une annonce",'<input class="field" id="mt" maxlength="100" placeholder="Titre" value="'+esc(v.titre||"")+'"><input class="field" id="mp" type="number" min="0" placeholder="Prix en FCFA" value="'+esc(v.prix!=null?String(v.prix):"")+'"><select class="field" id="mc">'+mkOptions(v.categorie)+'</select><input class="field" id="mv" maxlength="60" placeholder="Ville" value="'+esc(v.ville||"")+'"><textarea class="field" id="md" rows="4" maxlength="2000" placeholder="Description">'+esc(v.description||"")+'</textarea><label>Photos (3 au maximum)<input class="field" id="mf" type="file" accept="image/*" multiple></label>',a?"Enregistrer":"Publier",async function(){
+  askForm(a?"Modifier l'annonce":"Publier une annonce",'<label>Je veux<select class="field" id="my"><option value="vente">Vendre un article</option><option value="achat"'+((v.type||mkType)==="achat"?' selected':'')+'>Acheter (publier ma demande)</option></select></label>'+'<input class="field" id="mt" maxlength="100" placeholder="Titre" value="'+esc(v.titre||"")+'"><input class="field" id="mp" type="number" min="0" placeholder="Prix ou budget en FCFA" value="'+esc(v.prix!=null?String(v.prix):"")+'"><select class="field" id="mc">'+mkOptions(v.categorie)+'</select><input class="field" id="mv" maxlength="60" placeholder="Ville" value="'+esc(v.ville||"")+'"><textarea class="field" id="md" rows="4" maxlength="2000" placeholder="Description">'+esc(v.description||"")+'</textarea><label>Photos (3 au maximum)<input class="field" id="mf" type="file" accept="image/*" multiple></label>',a?"Enregistrer":"Publier",async function(){
     var t=$("mt").value.trim(),ville=$("mv").value.trim(),prix=$("mp").value,f=[].slice.call($("mf").files);
-    if(t.length<3||ville.length<2||prix==="")return "Indique le titre, le prix et la ville.";
+    var type=$("my").value;
+    if(t.length<3||ville.length<2||(type==="vente"&&prix===""))return "Indique le titre, la ville et, pour une vente, le prix.";
     if(f.length>3)return "Choisis 3 photos au maximum.";
     var photos=v.photos||[],neuves=[];
     try{
@@ -4375,7 +4379,7 @@ function mkFormulaire(a){
         if(u.error)throw u.error;neuves.push(chemin);
       }
     }catch(e){return e.message}
-    var d={titre:t,prix:Math.round(+prix),categorie:$("mc").value,ville:ville,description:$("md").value.trim(),photos:neuves.length?neuves:photos};
+    var d={type:type,titre:t,prix:Math.round(+prix),categorie:$("mc").value,ville:ville,description:$("md").value.trim(),photos:neuves.length?neuves:photos};
     var r=a?await sb.from("annonces").update(d).eq("id",a.id):await sb.from("annonces").insert(d);
     if(r.error)return r.error.message;
     if(neuves.length&&photos.length)sb.storage.from("marche").remove(photos);
@@ -4388,11 +4392,12 @@ async function mkClic(e){
   if(k==="fermer"){mkDlg.close();return}
   if(k==="mien"){mkMien=!mkMien;b.textContent=mkMien?"Toutes les annonces":"Mes annonces";chargerMarche();return}
   if(k==="publier"){mkFormulaire(null);return}
+  if(k==="type"){mkType=b.dataset.t;[].forEach.call(mkDlg.querySelectorAll('[data-mk="type"]'),function(x){x.classList.toggle("on",x===b)});chargerMarche();return}
   if(!a)return;
   if(k==="modifier"){mkFormulaire(a);return}
   if(k==="contacter"){
     mkDlg.close();await startChat(a.user_id);
-    setTimeout(function(){var t=$("txt");if(t&&!t.value){t.value="Bonjour, votre annonce « "+a.titre+" » est-elle toujours disponible ?";t.dispatchEvent(new Event("input",{bubbles:true}))}},600);return;
+    setTimeout(function(){var t=$("txt");if(t&&!t.value){t.value=a.type==="achat"?"Bonjour, je peux vous proposer ce que vous cherchez : « "+a.titre+" ».":"Bonjour, votre annonce « "+a.titre+" » est-elle toujours disponible ?";t.dispatchEvent(new Event("input",{bubbles:true}))}},600);return;
   }
   if(k==="signaler"){r=await sb.from("annonce_signalements").insert({annonce_id:a.id});alert(r.error&&r.error.code!=="23505"?r.error.message:"Signalement envoyé au concepteur.");return}
   if(k==="vendu")r=await sb.from("annonces").update({vendu:!a.vendu}).eq("id",a.id);
@@ -8100,6 +8105,15 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       await navigator.clipboard.writeText(url);alert("Lien copié.");
     }catch(x){if(!x||x.name!=="AbortError")prompt("Copie ce lien :",url)}
   });
+})();
+</script>
+<script>
+/* le champ de message grandit avec le texte */
+(function(){
+  function ajuster(){var t=document.getElementById("txt");if(!t)return;t.style.height="44px";t.style.height=Math.max(44,Math.min(t.scrollHeight,120))+"px"}
+  function bientot(){setTimeout(ajuster,30);setTimeout(ajuster,400)}
+  document.addEventListener("input",function(e){if(e.target.id==="txt")ajuster()});
+  ["focusin","submit","click"].forEach(function(n){document.addEventListener(n,bientot,true)});
 })();
 </script>
 </body>
