@@ -1310,7 +1310,7 @@ function add(m){
   renderList();if(cur===m.conversation_id){renderChat();if(m.sender_id!==me.id)markRead(m.conversation_id)}
 }
 async function open(id){
-  if(cur!==id){cancelRec();stopVoice()}cur=id;replyTo=null;joinTyping(id);var c=convs.filter(function(x){return x.id===id})[0];convs.forEach(function(x){x.divN=0});var un0=c?c.unread:0;if(c){c.divN=un0;c.unread=0}
+  if(cur!==id){cancelRec()}cur=id;replyTo=null;joinTyping(id);var c=convs.filter(function(x){return x.id===id})[0];convs.forEach(function(x){x.divN=0});var un0=c?c.unread:0;if(c){c.divN=un0;c.unread=0}
   $("app").classList.add("open");if(!(history.state&&history.state.fchat))history.pushState({fchat:1},"");renderList();
   var data=null;
   if(!offlineMode){
@@ -1701,11 +1701,44 @@ async function toggleVoice(path,vm){
     alert(offlineMode?"Message vocal non téléchargé : connecte-toi à internet pour l'écouter.":"Impossible de charger ce message vocal.");
     return;
   }
-  var a=new Audio(u);playing={path:path,el:a};markPlayed(path);
+  var conv=Object.keys(msgs).filter(function(k){return (msgs[k]||[]).some(function(x){return x.audio_path===path})})[0]||cur;
+  stopVoice();
+  var a=new Audio(u);playing={path:path,el:a,conv:conv};markPlayed(path);
   a.ontimeupdate=syncVoice;a.onpause=syncVoice;a.onplay=syncVoice;
-  a.onended=function(){var p=path;playing=null;resetVoiceUI(p)};
+  a.onended=function(){var p=path;playing=null;resetVoiceUI(p);audioSuivant(conv,p)};
   a.play().catch(function(){});syncVoice();
 }
+/* enchaîne sur le message vocal suivant de la même discussion */
+function audioSuivant(conv,path){
+  var l=msgs[conv]||[],i=-1;
+  l.forEach(function(x,n){if(x.audio_path===path)i=n});
+  if(i<0)return;
+  var s=l.slice(i+1).filter(function(x){return x.audio_path&&!x.pending})[0];
+  if(!s)return;
+  var vm=[].filter.call(document.querySelectorAll(".vm"),function(v){return v.dataset.path===s.audio_path})[0];
+  toggleVoice(s.audio_path,vm);
+}
+/* petite barre pour mettre en pause quand on est ailleurs */
+function barreAudio(){
+  var z=document.getElementById("audiobar");
+  if(!playing||playing.conv===cur){if(z)z.remove();return}
+  if(!z){
+    z=document.createElement("div");z.id="audiobar";
+    z.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;gap:8px;align-items:center;max-width:92vw;padding:6px 10px;border-radius:24px;background:#1E1033;color:#fff;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.35)";
+    z.innerHTML='<button type="button" data-x="pause" style="border:0;background:none;color:#fff;font-size:20px;width:38px;height:38px"></button><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><button type="button" data-x="stop" aria-label="Arrêter" style="border:0;background:none;color:#fff;font-size:20px;width:38px;height:38px">✕</button>';
+    z.onclick=function(e){
+      var b=e.target.closest("[data-x]");if(!b||!playing)return;
+      if(b.dataset.x==="stop")stopVoice();else if(playing.el.paused)playing.el.play();else playing.el.pause();
+      barreAudio();
+    };
+    document.body.appendChild(z);
+  }
+  var c=convs.filter(function(x){return x.id===playing.conv})[0],bt=z.querySelector('[data-x="pause"]');
+  bt.textContent=playing.el.paused?"▶":"⏸";bt.setAttribute("aria-label",playing.el.paused?"Lire":"Pause");
+  z.querySelector("span").textContent="🎤 "+(c?title(c):"Message vocal");
+}
+setInterval(barreAudio,400);
+sb.auth.onAuthStateChange(function(ev){if(ev==="SIGNED_OUT"){stopVoice();barreAudio()}});
 function stopVoice(){
   if(!playing)return;
   try{playing.el.pause()}catch(e){}
@@ -2415,7 +2448,7 @@ $("stkf").onchange=function(){var f=this.files[0];this.value="";if(f)stkCreate(f
 $("stka").onchange=function(){var f=this.files[0];this.value="";if(f)stkCreateAnim(f)};
 
 function closeChat(){
-  cancelRec();stopVoice();cur=null;replyTo=null;leaveTyping();
+  cancelRec();cur=null;replyTo=null;leaveTyping();
   convs.forEach(function(x){x.divN=0});
   $("app").classList.remove("open");renderList();renderChat();
 }
@@ -3064,7 +3097,7 @@ function renderHome(){
       var miennes=courses.filter(function(c){return c.author_id===me.id});
       if(!pvue){
         h+=[["gerer","📚 Gérer mes formations"],["info","👤 Mes informations"],["infof","🏫 Info Formations"],["new","＋ Nouvelle formation"],["corr","✍️ Corriger une évaluation"],["cert","🎓 Envoyer un certificat"]].map(function(x){return '<button type="button" class="send full" data-pv="'+x[0]+'" style="margin-bottom:12px">'+x[1]+'</button>'}).join("");
-        if(isAdmin)h+='<button type="button" class="send full" id="fotr">👥 Nommer un formateur</button>';
+        if(isAdmin)h+='<button type="button" class="send full" id="candliste" style="margin-bottom:12px">📨 Demandes de formateurs</button><button type="button" class="send full" id="fotr">👥 Nommer un formateur</button>';
         $("fob").innerHTML=h;return;
       }
       h+='<button type="button" class="chipbtn" data-pv="" style="margin-bottom:12px">‹ Retour</button>';
@@ -3074,7 +3107,10 @@ function renderHome(){
         h+=miennes.length?'<p class="mute">Choisis la formation :</p>'+miennes.map(function(c){return '<button type="button" class="chipbtn" data-pc="'+c.id+'" style="display:block;width:100%;text-align:left;margin-bottom:8px">'+esc(c.title)+'</button>'}).join(""):'<p class="mute">'+vide+'</p>';
         $("fob").innerHTML=h;return;
       }
-    }else vide="Cet espace est réservé aux formateurs nommés par le concepteur de FACTOS BEN.";
+    }else{
+      h+='<button type="button" class="send full" id="candbtn" style="margin-bottom:12px">✉️ Demander à donner des formations</button>';
+      vide="Cet espace est réservé aux formateurs nommés par le concepteur de FACTOS BEN.";
+    }
   }else{
     h+='<div class="search" style="margin:0 0 8px"><span aria-hidden="true">🔍</span><input id="foq" type="search" placeholder="Rechercher une formation" value="'+esc(fq)+'" autocomplete="off"></div>'
       +'<div class="fchips" style="padding:0 0 10px"><button type="button" class="fc'+(fcat===0?' on':'')+'" data-fc="0">Toutes</button>'
@@ -3471,6 +3507,42 @@ async function voirFormateur(c){
     }).join("");
   activerOnglets($("fob"));
 }
+async function candidature(){
+  var r=await sb.rpc("demandes_formateur_liste");if(r.error){alert(r.error.message);return}
+  var d=(r.data||[]).filter(function(x){return x.user_id===me.id})[0];
+  if(d&&d.statut==="en_attente"){alert("Ta demande est envoyée. Le concepteur va te contacter.");return}
+  function inp(id,ph,type){return '<input class="field" id="'+id+'" type="'+(type||"text")+'" maxlength="160" placeholder="'+ph+'" aria-label="'+ph+'">'}
+  askForm("Donner des formations",inp("cnm","Nom et prénoms")+inp("cfn","Fonction")+inp("cem","Email","email")+inp("cct","Contact","tel")
+    +'<textarea class="field" id="cms" rows="7" maxlength="2000" aria-label="Message de demande">Je suis formateur de [votre domaine], je souhaite donner des formations sur votre plateforme. Je suis disponible pour un entretien avant la nomination.\nMerci !</textarea>',"Envoyer la demande",async function(){
+    var p={p_nom:$("cnm").value.trim(),p_fonction:$("cfn").value.trim(),p_email:$("cem").value.trim(),p_contact:$("cct").value.trim(),p_message:$("cms").value.trim()};
+    if(!p.p_nom||!p.p_fonction||!p.p_email||!p.p_contact||!p.p_message)return "Remplis tous les champs.";
+    if(p.p_message.indexOf("[votre domaine]")>=0)return "Remplace [votre domaine] par ton domaine.";
+    var q=await sb.rpc("demande_formateur_envoyer",p);
+    if(q.error)return q.error.message;
+    setTimeout(function(){alert("Demande envoyée au concepteur.")},100);
+  });
+}
+async function voirCandidatures(){
+  fv.view="ins";fv.home=true;$("fot").textContent="Demandes de formateurs";$("fob").innerHTML='<div class="empty">Chargement…</div>';
+  var r=await sb.rpc("demandes_formateur_liste"),l=(r.data||[]).filter(function(x){return x.statut==="en_attente"});
+  if(fv.view!=="ins")return;
+  $("fob").innerHTML=r.error?'<p class="msg">'+esc(r.error.message)+'</p>':l.length?l.map(function(x){
+    return '<div style="padding:10px 0;border-bottom:1px solid var(--line,#E5D9F2);overflow-wrap:anywhere"><b>'+esc(x.nom)+'</b><br>Fonction : '+esc(x.fonction)+'<br>Email : '+esc(x.email)+'<br>Contact : '+esc(x.contact)+'<p style="white-space:pre-wrap">'+esc(x.message)+'</p><button type="button" class="chipbtn" data-cd="1" data-u="'+x.user_id+'">✅ Nommer formateur</button> <button type="button" class="chipbtn" data-cd="0" data-u="'+x.user_id+'">Refuser</button></div>';
+  }).join(""):'<p class="mute">Aucune demande en attente.</p>';
+}
+window.voirCandidatures=async function(){await openFormation();voirCandidatures()};
+document.addEventListener("click",async function(e){
+  if(!e.target.closest)return;
+  if(e.target.closest("#candbtn")){candidature();return}
+  if(e.target.closest("#candliste")){voirCandidatures();return}
+  var b=e.target.closest("button[data-cd]");if(!b)return;
+  var ok=b.dataset.cd==="1";
+  if(!confirm(ok?"Nommer cette personne formateur ?":"Refuser cette demande ?"))return;
+  b.disabled=true;
+  var r=await sb.rpc("demande_formateur_decider",{uid:b.dataset.u,accepter:ok});
+  if(r.error){alert(r.error.message);b.disabled=false;return}
+  b.parentNode.innerHTML=ok?"✅ Formateur nommé":"❌ Demande refusée";
+});
 async function foAction(a,el){
   var c=courseOf(fv.cid);
   if(a==="go"){openLesson(el.dataset.l);return}
@@ -7307,7 +7379,8 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   });
 
   /* ---------- Notifications ---------- */
-  var ndlg=null,items=[],uid=null,bellEl=null,invs=[],insc=[],dec=[],atts=[],cors=[];
+  var ndlg=null,items=[],uid=null,bellEl=null,invs=[],insc=[],dec=[],atts=[],cors=[],cands=[];
+  async function loadCands(){var r=await sbc().rpc("demandes_formateur_liste");if(r.error)throw r.error;cands=(r.data||[]).filter(function(x){return x.statut==="en_attente"&&x.user_id!==uid})}
   async function loadCors(){var r=await sbc().rpc("mes_corrections");if(r.error)throw r.error;cors=r.data||[]}
   async function loadAtts(){var r=await sbc().rpc("mes_attestations");if(r.error)throw r.error;atts=r.data||[]}
   async function loadDec(){var r=await sbc().rpc("mes_decisions");if(r.error)throw r.error;dec=r.data||[]}
@@ -7372,6 +7445,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     ndlg.addEventListener("click",function(e){if(e.target===ndlg)ndlg.close()});
     ndlg.addEventListener("cancel",function(e){e.preventDefault();ndlg.close()});
     $("ndl").addEventListener("click",function(e){
+      if(e.target.closest("button[data-cand]")){ndlg.close();window.voirCandidatures();return}
       var co=e.target.closest("button[data-corr]");if(co){ndlg.close();window.voirCorrection(co.dataset.corr);return}
       var t=e.target.closest("button[data-att]");if(t){ndlg.close();window.voirAttestation(t.dataset.att);return}
       var g=e.target.closest("button[data-go]");if(g){ndlg.close();window.ouvrirFormation(g.dataset.go);return}
@@ -7384,8 +7458,8 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   }
   function render(){
     var box=$("ndl");if(!box)return;
-    if(!items.length&&!invs.length&&!insc.length&&!dec.length&&!atts.length&&!cors.length){box.innerHTML='<div class="ndem">Aucune notification pour le moment.</div>';return}
-    box.innerHTML=cors.map(function(x){return '<div class="ndinv"'+(x.vue?' style="background:none"':'')+'><small>📝 Évaluation corrigée</small><b>'+esc(x.titre)+'</b><div class="ndact"><button type="button" data-corr="'+x.cid+'">Voir ma correction</button></div></div>'}).join("")+atts.map(function(x){return '<div class="ndinv"'+(x.vu?' style="background:none"':'')+'><small>🏅 Certificat de fin de formation disponible</small><b>'+esc(x.data.titre)+'</b><div class="ndact"><button type="button" data-att="'+x.cid+'">Voir mon certificat</button></div></div>'}).join("")+dec.map(function(x){
+    if(!items.length&&!invs.length&&!insc.length&&!dec.length&&!atts.length&&!cors.length&&!cands.length){box.innerHTML='<div class="ndem">Aucune notification pour le moment.</div>';return}
+    box.innerHTML=cands.map(function(x){return '<div class="ndinv"><small>✉️ Demande de formateur</small><b>'+esc(x.nom)+'</b><div class="ndact"><button type="button" data-cand="1">Voir la demande</button></div></div>'}).join("")+cors.map(function(x){return '<div class="ndinv"'+(x.vue?' style="background:none"':'')+'><small>📝 Évaluation corrigée</small><b>'+esc(x.titre)+'</b><div class="ndact"><button type="button" data-corr="'+x.cid+'">Voir ma correction</button></div></div>'}).join("")+atts.map(function(x){return '<div class="ndinv"'+(x.vu?' style="background:none"':'')+'><small>🏅 Certificat de fin de formation disponible</small><b>'+esc(x.data.titre)+'</b><div class="ndact"><button type="button" data-att="'+x.cid+'">Voir mon certificat</button></div></div>'}).join("")+dec.map(function(x){
       var ok=x.etat==="approuvee";
       return '<div class="ndinv"'+(x.vue?' style="background:none"':'')+'><small>'+(ok?"✅ Inscription approuvée":"❌ Inscription rejetée")+'</small>'
         +(ok?"Tu peux commencer la formation ":"Ta demande n\'a pas été retenue pour ")+'<b>'+esc(x.formation)+'</b><small>'+timeAgo(x.quand)+'</small>'
@@ -7409,6 +7483,8 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     try{var r=await sbc().rpc("notifications_unread_count");n=+r.data||0}catch(e){}
     try{await loadInvites()}catch(e){}
     n+=invs.length;
+    try{await loadCands()}catch(e){}
+    n+=cands.length;
     try{await loadCors()}catch(e){}
     n+=cors.filter(function(x){return !x.vue}).length;
     try{await loadAtts()}catch(e){}
@@ -7433,6 +7509,7 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       try{await loadDec()}catch(e){}
       try{await loadAtts()}catch(e){}
       try{await loadCors()}catch(e){}
+      try{await loadCands()}catch(e){}
       render();
       var nv=dec.filter(function(x){return !x.vue}).map(function(x){return x.id});
       if(nv.length){var rd=await sbc().rpc("mes_decisions_vues",{ids:nv});if(!rd.error)dec.forEach(function(x){x.vue=true})}
@@ -8200,7 +8277,34 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 <script>
 /* TASOT : poser sa question à la voix (dictée) */
 (function(){
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null;
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,session=null;
+  function arreter(){
+    if(!session)return;
+    var x=session;session=null;
+    try{x.rec.abort()}catch(e){}
+    x.bouton.textContent="🎤";x.bouton.style.background="var(--input,#F1EAF9)";
+  }
+  function ecouter(x){
+    var champ=document.getElementById("tsin"),r=new SR(),base=champ.value.trim();
+    x.rec=r;r.lang="fr-FR";r.interimResults=true;r.continuous=false;
+    r.onresult=function(e){
+      if(session!==x)return;
+      var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;
+      x.vides=0;
+      champ.value=((base?base+" ":"")+t.trim()).slice(0,2000);champ.dispatchEvent(new Event("input",{bubbles:true}));
+    };
+    r.onerror=function(e){
+      if(session!==x||e.error==="no-speech"||e.error==="aborted")return;
+      arreter();alert(e.error==="not-allowed"?"Autorise le micro pour parler à TASOT.":"Dictée interrompue : vérifie ta connexion et réessaie.");
+    };
+    /* le navigateur coupe à chaque pause : on relance tant que ⏹ n'est pas touché */
+    r.onend=function(){
+      if(session!==x)return;
+      if(++x.vides>5||champ.value.length>=2000){arreter();return}
+      setTimeout(function(){if(session===x)ecouter(x)},250);
+    };
+    try{r.start()}catch(e){arreter();alert("Impossible de démarrer le micro.")}
+  }
   function ajouter(){
     var envoi=document.getElementById("tssend");
     if(!envoi||document.getElementById("tsmic"))return;
@@ -8209,23 +8313,19 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     b.style.cssText="border:0;border-radius:50%;width:44px;height:44px;font-size:20px;flex:none;background:var(--input,#F1EAF9);cursor:pointer";
     envoi.parentNode.insertBefore(b,envoi);
     b.onclick=function(){
-      if(rec){rec.stop();return}
+      if(session){arreter();return}
       if(!SR){alert("La dictée vocale n'est pas disponible sur ce navigateur. Essaie avec Chrome.");return}
-      var champ=document.getElementById("tsin"),avant=champ.value.trim();
-      var r=new SR();r.lang="fr-FR";r.interimResults=true;r.continuous=false;
-      r.onresult=function(e){
-        var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;
-        champ.value=((avant?avant+" ":"")+t).slice(0,2000);champ.dispatchEvent(new Event("input",{bubbles:true}));
-      };
-      r.onerror=function(e){if(e.error!=="aborted"&&e.error!=="no-speech")alert(e.error==="not-allowed"?"Autorise le micro pour parler à TASOT.":"Dictée impossible : vérifie ta connexion et réessaie.")};
-      r.onend=function(){rec=null;b.textContent="🎤";b.style.background="var(--input,#F1EAF9)"};
-      try{r.start();rec=r;b.textContent="⏹";b.style.background="#FF4D8D"}catch(e){alert("Impossible de démarrer le micro.")}
+      session={bouton:b,vides:0};b.textContent="⏹";b.style.background="#FF4D8D";
+      ecouter(session);
     };
   }
   document.addEventListener("click",function(e){
-    if(e.target.closest&&e.target.closest("#tsrow"))setTimeout(ajouter,50);
-    if(rec&&e.target.closest&&e.target.closest("#tssend,#tsclose,#tsback,#tsnew"))rec.abort();
-  });
+    if(!e.target.closest)return;
+    if(e.target.closest("#tsrow"))setTimeout(ajouter,50);
+    if(e.target.closest("#tssend,#tsclose,#tsback,#tsnew,#tshist"))arreter();
+  },true);
+  document.addEventListener("visibilitychange",function(){if(document.hidden)arreter()});
+  window.addEventListener("popstate",arreter);
 })();
 </script>
 </body>
