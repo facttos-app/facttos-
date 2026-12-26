@@ -1094,7 +1094,8 @@ function renderChat(){
     ])};
     $("att").onclick=function(){sheet([
       {t:"🖼 Galerie (photos et vidéos)",f:function(){$("file").click()}},
-      {t:"📄 Document",f:function(){$("fdoc").click()}}
+      {t:"📄 Document",f:function(){$("fdoc").click()}},
+      {t:"🎵 Audio du téléphone",f:function(){choisirAudio(c)}}
     ])};
     $("emo").onclick=toggleEmoji;
     $("fdoc").onchange=function(){var f=this.files[0];this.value="";if(f)sendFile(c,f)};
@@ -1195,9 +1196,89 @@ $("ma").onclick=function(e){
   else if(e.target===$("ma"))$("ma").close();
 };
 function copyText(t){try{navigator.clipboard.writeText(t)}catch(e){}}
+/* audio depuis le téléphone, et transfert de messages */
+function choisirAudio(c){
+  var i=document.createElement("input");i.type="file";i.accept="audio/*";
+  i.onchange=function(){if(i.files[0])envoyerAudio(c,i.files[0])};
+  i.click();
+}
+function dureeAudio(f){return new Promise(function(ok){
+  var a=new Audio(),u=URL.createObjectURL(f);
+  function fin(){var d=isFinite(a.duration)?Math.round(a.duration):0;URL.revokeObjectURL(u);ok(d)}
+  a.onloadedmetadata=fin;a.onerror=fin;a.src=u;
+})}
+async function envoyerAudio(c,f){
+  if(offlineMode){alert("Connexion internet nécessaire pour envoyer un audio.");return}
+  if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|ogg|opus|wav|amr)$/i.test(f.name)){alert("Choisis un fichier audio.");return}
+  if(!f.size||f.size>15*1024*1024){alert("Audio vide ou trop lourd (15 Mo au maximum).");return}
+  var att=$("att");if(att){att.textContent="⏳";att.disabled=true}
+  try{
+    var secs=await dureeAudio(f),ext=extOf(f.name)||"mp3",path=c.id+"/"+newId()+"."+ext;
+    var u=await sb.storage.from("voice").upload(path,f,{contentType:f.type||"audio/mpeg"});
+    if(u.error)throw u.error;
+    var r=await sb.from("messages").insert({conversation_id:c.id,body:"",audio_path:path,audio_secs:secs}).select().single();
+    if(r.error){await sb.storage.from("voice").remove([path]);throw r.error}
+    if(cur===c.id){forceBottom=true;add(r.data)}
+  }catch(e){alert("Audio non envoyé : "+(e.message||e))}
+  att=$("att");if(att){att.textContent="📎";att.disabled=false}
+}
+var transfertEnCours=false;
+async function copierFichier(bucket,de,dest){
+  var d=await sb.storage.from(bucket).download(de);if(d.error)throw d.error;
+  var ext=de.indexOf(".")>=0?"."+de.split(".").pop():"",vers=dest+"/"+newId()+ext;
+  var u=await sb.storage.from(bucket).upload(vers,d.data,{contentType:d.data.type||"application/octet-stream"});
+  if(u.error)throw u.error;
+  return vers;
+}
+async function faireTransfert(m,dest){
+  if(transfertEnCours)return;transfertEnCours=true;
+  var faits=[];
+  try{
+    var row={conversation_id:dest,body:m.body||""};
+    var champs=[["image_path","photos"],["video_path","videos"],["audio_path","voice"],["file_path","files"]];
+    for(var i=0;i<champs.length;i++){
+      var k=champs[i][0];if(!m[k])continue;
+      row[k]=await copierFichier(champs[i][1],m[k],dest);faits.push([champs[i][1],row[k]]);
+    }
+    ["video_secs","audio_secs","file_name","file_size","sticker_path"].forEach(function(k){if(m[k]!=null)row[k]=m[k]});
+    var r=await sb.from("messages").insert(row);
+    if(r.error)throw r.error;
+    await loadConvs();await open(dest);
+  }catch(e){
+    for(var j=0;j<faits.length;j++)await sb.storage.from(faits[j][0]).remove([faits[j][1]]);
+    alert("Transfert impossible : "+(e.message||e));
+  }finally{transfertEnCours=false}
+}
+async function transferer(m){
+  if(offlineMode){alert("Connexion internet nécessaire pour transférer.");return}
+  var liste=convs.map(function(c){return {id:c.id,nom:title(c),groupe:c.group}}),deja={};
+  convs.forEach(function(c){if(!c.group)c.members.forEach(function(u){deja[u]=1})});
+  var f=await sb.rpc("my_friendships");
+  (f.data||[]).forEach(function(x){if(x.status==="accepted"&&!deja[x.other_id])liste.push({uid:x.other_id,nom:x.other_name})});
+  var d=document.createElement("dialog");
+  d.style.cssText="border:0;border-radius:16px;padding:14px;width:min(94vw,420px);max-height:80vh;background:var(--panel,#fff);color:var(--ink,#1E1033)";
+  d.innerHTML='<h3 style="margin:0 0 8px">↪ Transférer à…</h3><input class="field" type="search" placeholder="Rechercher"><div class="qui" style="max-height:52vh;overflow-y:auto"></div><button type="button" class="chipbtn" data-x="1">Annuler</button>';
+  function peindre(q){
+    d.querySelector(".qui").innerHTML=liste.map(function(x,i){return String(x.nom||"").toLowerCase().indexOf(q)<0?"":'<button type="button" class="chipbtn" data-i="'+i+'" style="display:block;width:100%;text-align:left;margin-bottom:6px">'+(x.groupe?"👥 ":"👤 ")+esc(x.nom)+'</button>'}).join("")||'<p class="mute">Aucun contact.</p>';
+  }
+  d.querySelector("input").oninput=function(){peindre(this.value.trim().toLowerCase())};
+  d.addEventListener("close",function(){d.remove()});
+  d.addEventListener("click",async function(e){
+    if(e.target.closest("[data-x]")){d.close();return}
+    var b=e.target.closest("[data-i]");if(!b)return;
+    var x=liste[+b.dataset.i];
+    if(!confirm("Transférer à "+x.nom+" ?"))return;
+    d.close();
+    var dest=x.id;
+    if(!dest){var avant=cur;await startChat(x.uid);if(!cur||cur===avant)return;dest=cur}
+    faireTransfert(m,dest);
+  });
+  peindre("");document.body.appendChild(d);d.showModal();
+}
 function openActions(m){
   if(m.pending){sheet([{t:"✖ Annuler l'envoi",d:true,f:function(){cancelPending(m)}}]);return}
   var mine=m.sender_id===me.id,it=[{t:"↩ Répondre",f:function(){setReply(m)}}];
+  if(m.id)it.push({t:"↪ Transférer",f:function(){transferer(m)}});
   if(mine&&m.id)it.push({t:"ℹ️ Infos",f:function(){openMsgInfo(m)}});
   if(m.image_path)it.push({t:m.video_path?"▶ Lire la vidéo":"🖼 Voir la photo",f:function(){openViewer(m)}});
   else if(!m.audio_path&&!m.file_path)it.push({t:"⧉ Copier",f:function(){copyText(m.body)}});
@@ -8114,6 +8195,37 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   function bientot(){setTimeout(ajuster,30);setTimeout(ajuster,400)}
   document.addEventListener("input",function(e){if(e.target.id==="txt")ajuster()});
   ["focusin","submit","click"].forEach(function(n){document.addEventListener(n,bientot,true)});
+})();
+</script>
+<script>
+/* TASOT : poser sa question à la voix (dictée) */
+(function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null;
+  function ajouter(){
+    var envoi=document.getElementById("tssend");
+    if(!envoi||document.getElementById("tsmic"))return;
+    var b=document.createElement("button");b.type="button";b.id="tsmic";b.textContent="🎤";
+    b.setAttribute("aria-label","Poser la question à la voix");
+    b.style.cssText="border:0;border-radius:50%;width:44px;height:44px;font-size:20px;flex:none;background:var(--input,#F1EAF9);cursor:pointer";
+    envoi.parentNode.insertBefore(b,envoi);
+    b.onclick=function(){
+      if(rec){rec.stop();return}
+      if(!SR){alert("La dictée vocale n'est pas disponible sur ce navigateur. Essaie avec Chrome.");return}
+      var champ=document.getElementById("tsin"),avant=champ.value.trim();
+      var r=new SR();r.lang="fr-FR";r.interimResults=true;r.continuous=false;
+      r.onresult=function(e){
+        var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;
+        champ.value=((avant?avant+" ":"")+t).slice(0,2000);champ.dispatchEvent(new Event("input",{bubbles:true}));
+      };
+      r.onerror=function(e){if(e.error!=="aborted"&&e.error!=="no-speech")alert(e.error==="not-allowed"?"Autorise le micro pour parler à TASOT.":"Dictée impossible : vérifie ta connexion et réessaie.")};
+      r.onend=function(){rec=null;b.textContent="🎤";b.style.background="var(--input,#F1EAF9)"};
+      try{r.start();rec=r;b.textContent="⏹";b.style.background="#FF4D8D"}catch(e){alert("Impossible de démarrer le micro.")}
+    };
+  }
+  document.addEventListener("click",function(e){
+    if(e.target.closest&&e.target.closest("#tsrow"))setTimeout(ajouter,50);
+    if(rec&&e.target.closest&&e.target.closest("#tssend,#tsclose,#tsback,#tsnew"))rec.abort();
+  });
 })();
 </script>
 </body>
