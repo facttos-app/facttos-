@@ -916,7 +916,7 @@ function renderList(){
     var u=c.unread>0;
     h+='<button class="row'+(cur===c.id?' on':'')+(u?' unr':'')+'" data-id="'+c.id+'">'+avatar(c)
       +'<span class="meta"><span class="name"><span class="nm">'+esc(title(c))+'</span><small class="tm">'+(l?day(l.created_at):'')+'</small></span>'
-      +'<span class="prev"><span class="pt">'+esc(p)+'</span><span class="rt">'+(c.pinned?'<i class="pin" aria-label="Favori">⭐</i>':'')+(u?'<span class="badge">'+(c.unread>99?"99+":c.unread)+'</span>':'')+'</span></span></span></button>';
+      +'<span class="prev"><span class="pt">'+window.fxTexte(esc(p)).replace(/<\/?[biu]>/g,"")+'</span><span class="rt">'+(c.pinned?'<i class="pin" aria-label="Favori">⭐</i>':'')+(u?'<span class="badge">'+(c.unread>99?"99+":c.unread)+'</span>':'')+'</span></span></span></button>';
   });
   var msg="";
   if(!rows.length){
