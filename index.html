@@ -831,7 +831,7 @@ async function loadConvs(){
 var filt="all",q="",lpT=null,lpFired=false;
 function renderChips(un){
   var defs=[["all","Toutes"],["unread","Non lues"+(un?" "+un:"")],["fav","Favoris"],["groups","Groupes"]];
-  $("fchips").innerHTML=defs.map(function(d){return '<button type="button" class="fc'+(filt===d[0]?' on':'')+'" data-f="'+d[0]+'">'+d[1]+'</button>'}).join("");
+  $("fchips").innerHTML='<button type="button" class="fc" id="mkbtn">🛒 Marché</button>'+defs.map(function(d){return '<button type="button" class="fc'+(filt===d[0]?' on':'')+'" data-f="'+d[0]+'">'+d[1]+'</button>'}).join("");
 }
 function renderList(){
   var un=convs.reduce(function(a,c){return a+(c.unread||0)},0);
@@ -4313,6 +4313,93 @@ async function openMsgInfo(m){
 }
 $("mix").onclick=function(){$("mi").close()};
 
+/* ---------- Marché ---------- */
+var mkDlg=null,mkQ="",mkCat="",mkMien=false,mkListe=[],mkSig={},mkTok=0;
+var MK_CATS=["Téléphones et informatique","Mode","Maison","Véhicules","Agriculture et alimentation","Livres et école","Services","Autres"];
+function mkUrl(p){return sb.storage.from("marche").getPublicUrl(p).data.publicUrl}
+function mkOptions(v,tous){return (tous?'<option value="">Toutes les catégories</option>':'')+MK_CATS.map(function(c){return '<option'+(c===v?' selected':'')+'>'+c+'</option>'}).join("")}
+function ouvrirMarche(){
+  if(!mkDlg){
+    mkDlg=document.createElement("dialog");
+    mkDlg.style.cssText="border:0;padding:12px;width:100vw;height:100%;max-width:640px;max-height:100%;box-sizing:border-box;background:var(--panel,#fff);color:var(--ink,#1E1033)";
+    mkDlg.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🛒 Marché</h2><button type="button" class="chipbtn" data-mk="fermer">× Fermer</button></div>'
+      +'<div style="display:flex;gap:8px;margin:10px 0"><button type="button" class="send" data-mk="publier" style="flex:1">＋ Publier</button><button type="button" class="chipbtn" data-mk="mien">Mes annonces</button></div>'
+      +'<input class="field" id="mkq" type="search" placeholder="Rechercher un article ou une ville"><select class="field" id="mkc" aria-label="Catégorie">'+mkOptions("",true)+'</select><div id="mkl"></div>';
+    document.body.appendChild(mkDlg);
+    var t=null;
+    $("mkq").oninput=function(){clearTimeout(t);mkQ=this.value;t=setTimeout(chargerMarche,350)};
+    $("mkc").onchange=function(){mkCat=this.value;chargerMarche()};
+    mkDlg.addEventListener("click",mkClic);
+  }
+  mkDlg.showModal();chargerMarche();
+}
+async function chargerMarche(){
+  var tok=++mkTok,box=$("mkl");box.innerHTML='<p class="mute">Chargement…</p>';
+  var q=sb.from("annonces").select("*").order("created_at",{ascending:false}).limit(60);
+  if(mkCat)q=q.eq("categorie",mkCat);
+  q=mkMien?q.eq("user_id",me.id):q.eq("vendu",false);
+  var m=mkQ.replace(/[^\p{L}\p{N} '-]/gu," ").trim();
+  if(m)q=q.or("titre.ilike.%"+m+"%,ville.ilike.%"+m+"%,description.ilike.%"+m+"%");
+  var r=await q;if(tok!==mkTok)return;
+  if(r.error){box.innerHTML='<p class="msg">'+esc(r.error.message)+'</p>';return}
+  mkListe=r.data||[];mkSig={};
+  if(isAdmin){var s=await sb.from("annonce_signalements").select("annonce_id");(s.data||[]).forEach(function(x){mkSig[x.annonce_id]=(mkSig[x.annonce_id]||0)+1});if(tok!==mkTok)return}
+  box.innerHTML=mkListe.length?mkListe.map(function(a){
+    var mien=a.user_id===me.id;
+    function b(k,t){return '<button type="button" class="chipbtn" data-mk="'+k+'" data-id="'+a.id+'">'+t+'</button>'}
+    return '<div style="border:1px solid var(--line,#E5D9F2);border-radius:14px;padding:10px;margin-bottom:12px;overflow-wrap:anywhere">'
+      +(a.photos.length?'<div style="display:flex;gap:6px;overflow-x:auto">'+a.photos.map(function(p){return '<img loading="lazy" alt="Photo de l\'article" src="'+esc(mkUrl(p))+'" style="height:180px;max-width:100%;border-radius:10px;object-fit:cover">'}).join("")+'</div>':'')
+      +'<h3 style="margin:8px 0 2px">'+esc(a.titre)+(a.vendu?' · Vendu':'')+'</h3><b>'+Number(a.prix).toLocaleString("fr-FR")+' FCFA</b>'
+      +'<p class="mute" style="margin:4px 0">📍 '+esc(a.ville)+' · '+esc(a.categorie)+' · '+esc(a.vendeur_nom||"")+'</p><p style="white-space:pre-wrap;margin:4px 0 8px">'+esc(a.description)+'</p>'
+      +(mkSig[a.id]?'<p class="msg">⚠ '+mkSig[a.id]+' signalement(s)</p>':'')
+      +(mien?b("modifier","✏️ Modifier")+b("vendu",a.vendu?"Remettre en vente":"✅ Vendu"):b("contacter","💬 Contacter le vendeur")+b("signaler","⚑ Signaler"))
+      +(mien||isAdmin?b("supprimer","🗑 Supprimer"):'')+'</div>';
+  }).join(""):'<p class="mute">Aucune annonce.</p>';
+}
+function mkPhoto(f){return new Promise(function(ok,ko){
+  var u=URL.createObjectURL(f),i=new Image();
+  i.onload=function(){var k=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(ok,"image/jpeg",.75)};
+  i.onerror=function(){ko(new Error("Image illisible"))};i.src=u;
+})}
+function mkFormulaire(a){
+  var v=a||{};
+  askForm(a?"Modifier l'annonce":"Publier une annonce",'<input class="field" id="mt" maxlength="100" placeholder="Titre" value="'+esc(v.titre||"")+'"><input class="field" id="mp" type="number" min="0" placeholder="Prix en FCFA" value="'+esc(v.prix!=null?String(v.prix):"")+'"><select class="field" id="mc">'+mkOptions(v.categorie)+'</select><input class="field" id="mv" maxlength="60" placeholder="Ville" value="'+esc(v.ville||"")+'"><textarea class="field" id="md" rows="4" maxlength="2000" placeholder="Description">'+esc(v.description||"")+'</textarea><label>Photos (3 au maximum)<input class="field" id="mf" type="file" accept="image/*" multiple></label>',a?"Enregistrer":"Publier",async function(){
+    var t=$("mt").value.trim(),ville=$("mv").value.trim(),prix=$("mp").value,f=[].slice.call($("mf").files);
+    if(t.length<3||ville.length<2||prix==="")return "Indique le titre, le prix et la ville.";
+    if(f.length>3)return "Choisis 3 photos au maximum.";
+    var photos=v.photos||[],neuves=[];
+    try{
+      for(var i=0;i<f.length;i++){
+        var chemin=me.id+"/"+crypto.randomUUID()+".jpg",u=await sb.storage.from("marche").upload(chemin,await mkPhoto(f[i]),{contentType:"image/jpeg"});
+        if(u.error)throw u.error;neuves.push(chemin);
+      }
+    }catch(e){return e.message}
+    var d={titre:t,prix:Math.round(+prix),categorie:$("mc").value,ville:ville,description:$("md").value.trim(),photos:neuves.length?neuves:photos};
+    var r=a?await sb.from("annonces").update(d).eq("id",a.id):await sb.from("annonces").insert(d);
+    if(r.error)return r.error.message;
+    if(neuves.length&&photos.length)sb.storage.from("marche").remove(photos);
+    chargerMarche();
+  });
+}
+async function mkClic(e){
+  var b=e.target.closest("[data-mk]");if(!b)return;
+  var k=b.dataset.mk,a=mkListe.filter(function(x){return x.id===b.dataset.id})[0],r;
+  if(k==="fermer"){mkDlg.close();return}
+  if(k==="mien"){mkMien=!mkMien;b.textContent=mkMien?"Toutes les annonces":"Mes annonces";chargerMarche();return}
+  if(k==="publier"){mkFormulaire(null);return}
+  if(!a)return;
+  if(k==="modifier"){mkFormulaire(a);return}
+  if(k==="contacter"){
+    mkDlg.close();await startChat(a.user_id);
+    setTimeout(function(){var t=$("txt");if(t&&!t.value){t.value="Bonjour, votre annonce « "+a.titre+" » est-elle toujours disponible ?";t.dispatchEvent(new Event("input",{bubbles:true}))}},600);return;
+  }
+  if(k==="signaler"){r=await sb.from("annonce_signalements").insert({annonce_id:a.id});alert(r.error&&r.error.code!=="23505"?r.error.message:"Signalement envoyé au concepteur.");return}
+  if(k==="vendu")r=await sb.from("annonces").update({vendu:!a.vendu}).eq("id",a.id);
+  if(k==="supprimer"){if(!confirm("Supprimer cette annonce ?"))return;r=await sb.from("annonces").delete().eq("id",a.id);if(!r.error&&a.photos.length)sb.storage.from("marche").remove(a.photos)}
+  if(r&&r.error)alert(r.error.message);
+  chargerMarche();
+}
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#mkbtn")){e.stopPropagation();ouvrirMarche()}},true);
 async function startChat(uid){
   var ex=convs.filter(function(c){return !c.group&&c.members.indexOf(uid)>=0})[0];
   if(ex){setTab("chats");open(ex.id);return}
