@@ -4362,6 +4362,7 @@ function mkPhoto(f){return new Promise(function(ok,ko){
   i.onerror=function(){ko(new Error("Image illisible"))};i.src=u;
 })}
 function mkFormulaire(a){
+  if(meBanned){alert("Ton compte est suspendu : tu ne peux pas publier sur le Marché.");return}
   var v=a||{};
   askForm(a?"Modifier l'annonce":"Publier une annonce",'<input class="field" id="mt" maxlength="100" placeholder="Titre" value="'+esc(v.titre||"")+'"><input class="field" id="mp" type="number" min="0" placeholder="Prix en FCFA" value="'+esc(v.prix!=null?String(v.prix):"")+'"><select class="field" id="mc">'+mkOptions(v.categorie)+'</select><input class="field" id="mv" maxlength="60" placeholder="Ville" value="'+esc(v.ville||"")+'"><textarea class="field" id="md" rows="4" maxlength="2000" placeholder="Description">'+esc(v.description||"")+'</textarea><label>Photos (3 au maximum)<input class="field" id="mf" type="file" accept="image/*" multiple></label>',a?"Enregistrer":"Publier",async function(){
     var t=$("mt").value.trim(),ville=$("mv").value.trim(),prix=$("mp").value,f=[].slice.call($("mf").files);
@@ -6965,6 +6966,16 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
 
   /* ---------- 1) Réglages : Maintenance d'un côté, Annonce de l'autre ---------- */
   var pend=0,pendT=0;
+  function preparer(f){return new Promise(function(ok,ko){
+    var video=/^video/.test(f.type),url=URL.createObjectURL(f),el=document.createElement(video?"video":"img");
+    function finir(l,h,secs){var k=Math.min(1,1280/Math.max(l,h)),c=document.createElement("canvas");c.width=Math.round(l*k)||640;c.height=Math.round(h*k)||360;var x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(el,0,0,c.width,c.height);c.toBlob(function(b){URL.revokeObjectURL(url);ok({image:b,video:video,secs:secs})},"image/jpeg",.8)}
+    el.onerror=function(){ko(new Error("Fichier illisible"))};
+    if(video){
+      el.muted=true;el.playsInline=true;el.preload="auto";
+      el.onloadeddata=function(){if(el.duration>61){ko(new Error("Vidéo trop longue (60 secondes au maximum)."));return}el.onseeked=function(){finir(el.videoWidth,el.videoHeight,Math.round(el.duration))};el.currentTime=Math.min(.5,el.duration/2)};
+    }else el.onload=function(){finir(el.naturalWidth,el.naturalHeight,null)};
+    el.src=url;
+  })}
   function buildSettings(){
     var d=document.getElementById("st");
     if(!d||document.getElementById("fxan"))return;
@@ -6982,6 +6993,9 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     ta.id="fxan";ta.className="field";ta.rows=4;ta.maxLength=4000;
     ta.placeholder="Écris ton annonce (nouvelle fonction, information…)";
     box.appendChild(ta);
+    var fc=mk("p",null,"Photo ou courte vidéo (facultatif : 60 secondes et 20 Mo au maximum)");fc.className="fxcap";box.appendChild(fc);
+    var fi=mk("input");fi.type="file";fi.accept="image/*,video/*";fi.id="fxfile";fi.className="field";box.appendChild(fi);
+    fi.addEventListener("change",function(){pend=0;btn.textContent="Envoyer à tous";say("")});
     var msg=mk("p",null);msg.className="msg";msg.hidden=true;box.appendChild(msg);
     var row=mk("div","display:flex;justify-content:flex-end;margin-top:8px");
     var btn=mk("button",null,"Envoyer à tous");btn.type="button";btn.className="send";row.appendChild(btn);box.appendChild(row);
@@ -6995,8 +7009,11 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     function say(t,ok){msg.hidden=!t;msg.textContent=t||"";msg.style.color=ok?"#2E9E5B":""}
     ta.addEventListener("input",function(){pend=0;btn.textContent="Envoyer à tous";say("")});
     btn.addEventListener("click",async function(){
-      var text=ta.value.trim();
-      if(!text){say("Écris d'abord ton annonce.");return}
+      var text=ta.value.trim(),fichier=fi.files[0];
+      if(!text&&!fichier){say("Écris ton annonce ou choisis un fichier.");return}
+      if(fichier&&!/^(image|video)\//.test(fichier.type)){say("Choisis une photo ou une vidéo.");return}
+      if(fichier&&fichier.size>20*1024*1024&&/^video/.test(fichier.type)){say("Vidéo trop lourde (20 Mo au maximum).");return}
+      if(!text)text=/^video/.test(fichier.type)?"🎥 Annonce":"📷 Annonce";
       if(!pend){
         pend=1;btn.textContent="Confirmer l'envoi à tous";
         say("Elle sera reçue par tous les utilisateurs.");
@@ -7006,8 +7023,17 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       clearTimeout(pendT);pend=0;btn.disabled=true;btn.textContent="Envoi…";say("");
       try{
         var f=F();if(!f||!f.sb)throw new Error("L'application n'est pas prête : ferme-la complètement puis rouvre-la.");
-        var r=await f.sb.rpc("fx_announce",{p_body:text});
+        var r;
+        if(!fichier)r=await f.sb.rpc("fx_announce",{p_body:text});
+        else{
+          var m=await preparer(fichier),nom="officiel/"+crypto.randomUUID(),img=nom+".jpg",vid=null;
+          var u=await f.sb.storage.from("photos").upload(img,m.image,{contentType:"image/jpeg"});if(u.error)throw u.error;
+          if(m.video){vid=nom+(/webm/.test(fichier.type)?".webm":".mp4");var u2=await f.sb.storage.from("videos").upload(vid,fichier,{contentType:fichier.type});if(u2.error){await f.sb.storage.from("photos").remove([img]);throw u2.error}}
+          r=await f.sb.rpc("fx_announce_media",{p_body:text,p_image:img,p_video:vid,p_secs:m.secs});
+          if(r.error){await f.sb.storage.from("photos").remove([img]);if(vid)await f.sb.storage.from("videos").remove([vid])}
+        }
         if(r.error)throw r.error;
+        fi.value="";
         ta.value="";say("✓ Annonce envoyée à "+(typeof r.data==="number"?r.data+" utilisateur"+(r.data>1?"s":""):"tous les utilisateurs")+".",true);
       }catch(e){say("Échec : "+(e&&e.message?e.message:String(e)))}
       btn.disabled=false;btn.textContent="Envoyer à tous";
