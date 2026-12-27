@@ -8467,5 +8467,48 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   });
 })();
 </script>
+<script>
+/* en ligne / dernière connexion sous le nom de la discussion */
+(function(){
+  var dernier=null,texte="",quand=0,occupe=false,signal=0;
+  function dateVue(v){
+    var d=new Date(v),n=new Date(),h=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+    var j=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+    return "vu "+(j===0?"aujourd'hui":j===1?"hier":"le "+d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"}))+" à "+h;
+  }
+  function peindre(){
+    var el=document.getElementById("csub");if(!el||!texte)return;
+    var libre=el.textContent===el.dataset.d;
+    el.dataset.d=texte;if(libre&&el.textContent!==texte)el.textContent=texte;
+  }
+  async function tour(){
+    var F=window.FACTTOS;if(!F||!F.me()||document.hidden||!navigator.onLine)return;
+    var now=Date.now();
+    if(now-signal>25000){signal=now;F.sb.rpc("signaler_presence").then(function(){},function(){})}
+    var el=document.getElementById("csub"),id=F.cur();
+    if(!el||!id){dernier=null;texte="";return}
+    if(id!==dernier){dernier=id;texte="";quand=0}
+    peindre();
+    if(occupe||now-quand<12000)return;
+    occupe=true;quand=now;
+    try{
+      var c=F.convs().filter(function(x){return x.id===id})[0];if(!c)return;
+      var r=await F.sb.rpc("presence_discussion",{cid:id});
+      if(r.error||F.cur()!==id)return;
+      var l=r.data||[];
+      if(c.group){
+        var nb=l.filter(function(x){return x.en_ligne}).length,m=c.members?c.members.length:0;
+        texte=nb+" en ligne"+(m?" · "+m+" membres":"");
+      }else{
+        var a=l.filter(function(x){return x.uid!==F.me().id})[0];
+        texte=a?(a.en_ligne?"en ligne":dateVue(a.vu)):"";
+      }
+      peindre();
+    }finally{occupe=false}
+  }
+  setInterval(tour,1000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){signal=0;quand=0}});
+})();
+</script>
 </body>
 </html>
