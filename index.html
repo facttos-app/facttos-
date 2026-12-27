@@ -8117,6 +8117,10 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       else if(m.names){o.text="(Fichier envoyé plus tôt : "+m.names+")\n"+o.text}
       return o;
     });
+    /* question sur le créateur : réponse fixe, toujours la même */
+    var q=String((list[list.length-1]||{}).text||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    if(/\b(qui|nom)\b/.test(q)&&/\b(cree|creee|creer|createur|concepteur|concu|developpe|developpeur|fondateur|fabrique)\b/.test(q)&&(/(factos|tasot)/.test(q)||/(qui t'a|qui ta |ton createur|ton concepteur|cette (application|appli|plateforme))/.test(q.replace(/’/g,"'"))))
+      return "FACTOS BEN et moi, TASOT, avons été créés par le concepteur **SOGBEDJI Tadégla Tognissè**.";
     var r=await c.functions.invoke(FN,{body:{messages:msgs}});
     if(r.error){
       var detail="";
