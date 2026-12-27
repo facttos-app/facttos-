@@ -1091,6 +1091,7 @@ function renderChat(){
     var mine=m.sender_id==me.id,first=m.sender_id!==lastSender;lastSender=m.sender_id;
     h+='<div class="b'+(mine?' me':'')+(first?' first':'')+(m.image_path&&!m.body&&!m.reply_to?' img':'')+(m.sticker_path?' stk':'')+'" data-id="'+m.id+'">'
       +(c.group&&!mine&&first?'<span class="who" style="color:'+COLORS[hash(names[m.sender_id]||"?")%COLORS.length]+'">'+esc(names[m.sender_id]||"Compte supprimé")+'</span>':'')
+      +(m.transfere?'<span style="display:block;font-style:italic;font-size:12px;opacity:.75;margin-bottom:3px">↪ Transféré</span>':'')
       +quoteHtml(m)+stickerHtml(m)+photoHtml(m)+voiceHtml(m)+fileHtml(m)+'<span style="white-space:pre-wrap">'+window.fxTexte(esc(m.body))+'</span><time>'+(m.edited_at?'modifié · ':'')+hm(m.created_at)+(mine?tickHtml(c,m):'')+'</time></div>';
   });
   h+='</div>';
@@ -1296,7 +1297,7 @@ async function faireTransfert(m,dest){
   if(transfertEnCours)return;transfertEnCours=true;
   var faits=[];
   try{
-    var row={conversation_id:dest,body:m.body||""};
+    var row={conversation_id:dest,body:m.body||"",transfere:true};
     var champs=[["image_path","photos"],["video_path","videos"],["audio_path","voice"],["file_path","files"]];
     for(var i=0;i<champs.length;i++){
       var k=champs[i][0];if(!m[k])continue;
