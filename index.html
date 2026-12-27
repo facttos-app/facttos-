@@ -3310,14 +3310,17 @@ async function terminerLecon(c,lid){
   if(r.error){alert(r.error.message);return}
   var dn=doneC[c.id]||(doneC[c.id]={});dn[l.id]=1;
   var d=r.data||{};c.done=d.done;c.completed=!!d.completed;
-  if(c.completed&&c.author_id!==me.id){
-    fv.view="ins";$("fot").textContent="Formation terminée";
-    $("fob").innerHTML='<div style="text-align:center;padding:24px 0"><h2>🎉 Bravo !</h2><p>Tu as lu toute la formation.</p><button type="button" class="send full" data-a="eva">📝 Passer à l\'évaluation</button></div>';
-    return;
+  /* toujours une nouvelle page après « Terminé » */
+  var toutes=lessonsC[c.id]||[],reste=toutes.filter(function(x){return !dn[x.id]})[0],h;
+  if(reste){
+    h='<h2>✅ Leçon terminée</h2><p>Encore '+toutes.filter(function(x){return !dn[x.id]}).length+' leçon(s) avant l\'évaluation.</p><button type="button" class="send full" data-a="go" data-l="'+reste.id+'">Leçon suivante ›</button>';
+  }else if(c.author_id===me.id){
+    h='<h2>🎉 Fin de la formation</h2><p>Aperçu formateur : ton étudiant verra ici le bouton « Passer à l\'évaluation ».</p>';
+  }else{
+    h='<h2>🎉 Bravo !</h2><p>Tu as lu toute la formation.</p><button type="button" class="send full" data-a="eva">📝 Passer à l\'évaluation</button>';
   }
-  var reste=(lessonsC[c.id]||[]).filter(function(x){return !dn[x.id]})[0];
-  if(reste){fv.view="lesson";fv.lid=reste.id}else fv.view="course";
-  renderFo();hydrateCourseImgs($("fob"));
+  fv.view="ins";$("fot").textContent=reste?"Leçon terminée":"Formation terminée";
+  $("fob").innerHTML='<div style="text-align:center;padding:24px 0">'+h+'</div>';$("fob").scrollTop=0;
 }
 async function certificatsEnvoyes(){
   var r=await sb.rpc("certificats_envoyes");if(r.error){alert(r.error.message);return}
