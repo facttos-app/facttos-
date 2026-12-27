@@ -1071,6 +1071,24 @@ function choisirReaction(id){
   var st=document.createElement("style");st.textContent="#msgs .b{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}";document.head.appendChild(st);
   setInterval(chargerReactions,6000);
 })();
+/* qui a réagi : réservé à l'auteur du message */
+async function voirReactions(id){
+  var l=reacs[id]||[];if(!l.length)return;
+  var manquants=l.map(function(x){return x.user_id}).filter(function(u){return !names[u]}),trouves={};
+  if(manquants.length){var r=await sb.from("profiles").select("id,name").in("id",manquants);(r.data||[]).forEach(function(p){trouves[p.id]=p.name})}
+  var d=document.createElement("dialog");
+  d.style.cssText="border:0;border-radius:16px;padding:16px;width:min(90vw,340px);max-height:70vh;background:var(--panel,#fff);color:var(--ink,#1E1033)";
+  d.innerHTML='<h3 style="margin:0 0 8px">Réactions</h3><div class="qui">'+l.map(function(x){return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0"><span style="overflow-wrap:anywhere">'+esc(x.user_id===me.id?"Vous":names[x.user_id]||trouves[x.user_id]||"Compte supprimé")+'</span><span style="font-size:22px">'+esc(x.emoji)+'</span></div>'}).join("")+'</div><button type="button" class="chipbtn">Fermer</button>';
+  d.addEventListener("close",function(){d.remove()});
+  d.addEventListener("click",function(e){if(e.target===d||e.target.closest("button"))d.close()});
+  document.body.appendChild(d);d.showModal();
+}
+document.addEventListener("click",function(e){
+  var z=e.target.closest&&e.target.closest("#msgs .reacz");if(!z)return;
+  var id=z.parentNode.dataset.id,m=findMsg(id);
+  if(!m||m.sender_id!==me.id)return;
+  e.stopPropagation();e.preventDefault();voirReactions(id);
+},true);
 function renderChat(){
   var c=convs.filter(function(x){return x.id===cur})[0];
   if(!c){$("chat").innerHTML='<div class="empty">Choisis une conversation<br>ou crée-en une avec ＋</div>';return}
