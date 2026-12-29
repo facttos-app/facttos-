@@ -709,7 +709,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
 </dialog>
 
 <script>
-/* mise en forme : **gras**, _italique_, __souligné__ */
+/* affichage propre des textes et des réponses de TASOT */
 (function(){
   function styles(t){
     return t.split(/(https?:\/\/[^\s<]+)/).map(function(m,i){
@@ -720,7 +720,9 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
         .replace(/(^|[^\wÀ-ÿ])_(?=[^\s_])([^\n_]*?[^\s_])_(?![\wÀ-ÿ])/g,"$1<i>$2</i>");
     }).join("");
   }
-  window.fxTexte=styles;
+  window.fxTexte=function(t){
+    return t.split(/(https?:\/\/[^\s<]+)/).map(function(m,i){return i%2?m:m.replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g,"$1").replace(/(^|[^\wÀ-ÿ])__(?=\S)([^\n]*?\S)__(?![\wÀ-ÿ])/g,"$1$2")}).join("");
+  };
   /* réponses de TASOT : on traduit les symboles de mise en forme */
   window.fxReponse=function(txt){
     var t=String(txt||"").replace(/\\(?:times)\b/g,"×").replace(/\\(?:cdot)\b/g,"·").replace(/\\(?:div)\b/g,"÷")
@@ -733,45 +735,6 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
         .replace(/`([^`\n]+)`/g,"<code>$1</code>");
     }).join("");
   };
-  var CHAMPS={txt:1,pgtxt:1,pgctx:1,pgsht:1,pgcmt:1},champ=null,barre=null;
-  function cacher(){if(barre)barre.style.display="none"}
-  function montrer(){
-    if(!champ||document.activeElement!==champ||!champ.value){cacher();return}
-    if(!barre){
-      barre=document.createElement("div");
-      barre.style.cssText="position:fixed;z-index:2147483000;display:flex;gap:4px;padding:4px;border-radius:20px;background:#1E1033;box-shadow:0 2px 8px rgba(0,0,0,.3)";
-      [["**","<b>Gras</b>","Gras"],["_","<i>Italique</i>","Italique"],["__","<u>Souligné</u>","Souligné"]].forEach(function(x){
-        var b=document.createElement("button");b.type="button";b.innerHTML=x[1];b.setAttribute("aria-label",x[2]);
-        b.style.cssText="border:0;background:none;color:#fff;font-size:15px;padding:0 12px;height:36px;white-space:nowrap";
-        b.addEventListener("pointerdown",function(e){e.preventDefault()});
-        b.onclick=function(){
-          var d=champ.selectionStart,f=champ.selectionEnd,v=champ.value,m=x[0],sel=v.slice(d,f);
-          if(!sel){
-            /* sans sélection : tout le dernier mot */
-            var w=/\S+$/.exec(v.slice(0,d));if(w){d-=w[0].length;sel=v.slice(d,f)}
-          }
-          var avant=/^\s*/.exec(sel)[0],apres=/\s*$/.exec(sel)[0],c=sel.trim();
-          var bloc=c?c.split("\n").map(function(l){return l.trim()?m+l.trim()+m:l}).join("\n"):m+m;
-          champ.value=v.slice(0,d)+avant+bloc+apres+v.slice(f);
-          var pos=d+avant.length+(c?bloc.length:m.length);
-          champ.focus();champ.setSelectionRange(pos,pos);champ.dispatchEvent(new Event("input",{bubbles:true}));
-        };
-        barre.appendChild(b);
-      });
-    }
-    var hote=champ.closest("dialog")||document.body;if(barre.parentNode!==hote)hote.appendChild(barre);
-    barre.style.display="flex";
-    var r=champ.getBoundingClientRect(),large=barre.offsetWidth||250,x=Math.max(4,r.right-large),choisi=champ.selectionEnd>champ.selectionStart;
-    /* texte sélectionné : en bas, le menu du téléphone occupe le haut */
-    var y=choisi?Math.min(((window.visualViewport&&window.visualViewport.height)||window.innerHeight)-48,r.bottom+2):Math.max(4,r.top-48);
-    barre.style.left=x+"px";barre.style.top=y+"px";
-    var br=barre.getBoundingClientRect();barre.style.left=(2*x-br.left)+"px";barre.style.top=(2*y-br.top)+"px";
-  }
-  document.addEventListener("focusin",function(e){if(CHAMPS[e.target.id]){champ=e.target;setTimeout(montrer,200)}});
-  document.addEventListener("focusout",function(e){if(e.target===champ)setTimeout(montrer,150)});
-  document.addEventListener("input",function(e){if(e.target===champ)setTimeout(montrer,30)});
-  window.addEventListener("resize",function(){setTimeout(montrer,100)});
-  document.addEventListener("selectionchange",function(){if(champ&&document.activeElement===champ)setTimeout(montrer,50)});
 })();
 </script>
 <script>
@@ -8535,6 +8498,32 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
   }
   setInterval(tour,1000);
   document.addEventListener("visibilitychange",function(){if(!document.hidden){signal=0;quand=0}});
+})();
+</script>
+<script>
+/* écran d'accueil après la connexion */
+(function(){
+    function montrer(){
+    var z=document.createElement("div");z.id="accueilfx";z.setAttribute("role","status");z.setAttribute("aria-label","FACTOS BEN");
+    z.style.cssText="position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding-bottom:14vh;box-sizing:border-box;overflow:hidden;background:linear-gradient(180deg,#4B14C4 0%,#7A18D6 45%,#C83CF0 80%,#6E1ED8 100%);transition:opacity .4s";
+    z.innerHTML='<svg viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;width:100%;height:34vh"><path d="M0 150 C80 90 150 190 240 130 C310 80 350 30 400 20 L400 220 L0 220Z" fill="#fff" opacity=".12"/><path d="M0 130 C70 70 160 130 240 160 C310 185 360 140 400 120 L400 220 L0 220Z" fill="#5A12C8" opacity=".55"/></svg>'
+      +'<div class="fxsplogo" style="position:relative;width:min(42vw,180px);aspect-ratio:1;border-radius:24%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#7B2FF7,#F72F7B);box-shadow:0 14px 30px rgba(0,0,0,.3);color:#fff;font:italic 110px Georgia,serif">F</div>'
+      +'<div style="position:relative;color:#fff;font:800 min(10vw,42px)/1.1 system-ui,sans-serif;letter-spacing:.5px;text-shadow:0 3px 8px rgba(0,0,0,.25)">FACTOS BEN</div>';
+    var img=new Image();img.alt="";img.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover";
+    img.onload=function(){var l=z.querySelector(".fxsplogo");l.appendChild(img)};img.src="apple-touch-icon-v2.png";
+    document.body.appendChild(z);
+    setTimeout(function(){z.style.opacity="0";z.style.pointerEvents="none";setTimeout(function(){z.remove()},450)},2000);
+  }
+  /* déjà connecté : on l'affiche tout de suite, sinon juste après la connexion */
+  var vu=false;
+  try{vu=Object.keys(localStorage).some(function(k){return /^sb-.*-auth-token$/.test(k)})}catch(e){}
+  if(vu)montrer();
+  setInterval(function(){
+    var F=window.FACTTOS,connecte=!!(F&&F.me());
+    if(connecte&&!vu){vu=true;montrer()}
+    var a=document.getElementById("auth");
+    if(!connecte&&a&&!a.hidden){vu=false;var z=document.getElementById("accueilfx");if(z)z.remove()}
+  },150);
 })();
 </script>
 </body>
