@@ -715,6 +715,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
     return t.split(/(https?:\/\/[^\s<]+)/).map(function(m,i){
       if(i%2)return m;
       return m.replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g,"<b>$1</b>")
+        .replace(/(^|[^*\wÀ-ÿ])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?![*\wÀ-ÿ])/g,"$1<b>$2</b>")
         .replace(/(^|[^\wÀ-ÿ])__(?=\S)([^\n]*?\S)__(?![\wÀ-ÿ])/g,"$1<u>$2</u>")
         .replace(/(^|[^\wÀ-ÿ])_(?=[^\s_])([^\n_]*?[^\s_])_(?![\wÀ-ÿ])/g,"$1<i>$2</i>");
     }).join("");
@@ -728,8 +729,8 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
     t=t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
     return t.split(/```[a-z]*\n?/i).map(function(bloc,i){
       if(i%2)return '<code style="display:block;white-space:pre-wrap;font-family:monospace">'+bloc+'</code>';
-      return styles(bloc.replace(/^#{1,6}[ \t]+(.+)$/gm,"**$1**").replace(/^([ \t]*)[*-][ \t]+/gm,"$1• ").replace(/^[ \t]*(-{3,}|\*{3,})[ \t]*$/gm,"———"))
-        .replace(/(^|[^*\w])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?![*\w])/g,"$1<i>$2</i>").replace(/`([^`\n]+)`/g,"<code>$1</code>");
+      return styles(bloc.replace(/^#{1,6}[ \t]+(.+)$/gm,"**$1**").replace(/^([ \t]*)[*-][ \t]+/gm,"$1• ").replace(/^[ \t]*(-{3,}|\*{3,})[ \t]*$/gm,"———").replace(/(^|[^*\w])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?![*\w])/g,"$1<i>$2</i>"))
+        .replace(/`([^`\n]+)`/g,"<code>$1</code>");
     }).join("");
   };
   var CHAMPS={txt:1,pgtxt:1,pgctx:1,pgsht:1,pgcmt:1},champ=null,barre=null;
@@ -738,10 +739,10 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
     if(!champ||document.activeElement!==champ||!champ.value){cacher();return}
     if(!barre){
       barre=document.createElement("div");
-      barre.style.cssText="position:fixed;z-index:9999;display:flex;gap:4px;padding:4px;border-radius:20px;background:#1E1033;box-shadow:0 2px 8px rgba(0,0,0,.3)";
-      [["**","<b>G</b>","Gras"],["_","<i>I</i>","Italique"],["__","<u>S</u>","Souligné"]].forEach(function(x){
+      barre.style.cssText="position:fixed;z-index:2147483000;display:flex;gap:4px;padding:4px;border-radius:20px;background:#1E1033;box-shadow:0 2px 8px rgba(0,0,0,.3)";
+      [["**","<b>Gras</b>","Gras"],["_","<i>Italique</i>","Italique"],["__","<u>Souligné</u>","Souligné"]].forEach(function(x){
         var b=document.createElement("button");b.type="button";b.innerHTML=x[1];b.setAttribute("aria-label",x[2]);
-        b.style.cssText="border:0;background:none;color:#fff;font-size:17px;width:38px;height:32px";
+        b.style.cssText="border:0;background:none;color:#fff;font-size:15px;padding:0 12px;height:36px;white-space:nowrap";
         b.addEventListener("pointerdown",function(e){e.preventDefault()});
         b.onclick=function(){
           var d=champ.selectionStart,f=champ.selectionEnd,v=champ.value,m=x[0],sel=v.slice(d,f);
@@ -750,8 +751,9 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
             var w=/\S+$/.exec(v.slice(0,d));if(w){d-=w[0].length;sel=v.slice(d,f)}
           }
           var avant=/^\s*/.exec(sel)[0],apres=/\s*$/.exec(sel)[0],c=sel.trim();
-          champ.value=v.slice(0,d)+avant+m+c+m+apres+v.slice(f);
-          var pos=d+avant.length+m.length+c.length+(c?m.length:0);
+          var bloc=c?c.split("\n").map(function(l){return l.trim()?m+l.trim()+m:l}).join("\n"):m+m;
+          champ.value=v.slice(0,d)+avant+bloc+apres+v.slice(f);
+          var pos=d+avant.length+(c?bloc.length:m.length);
           champ.focus();champ.setSelectionRange(pos,pos);champ.dispatchEvent(new Event("input",{bubbles:true}));
         };
         barre.appendChild(b);
@@ -759,7 +761,9 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
     }
     var hote=champ.closest("dialog")||document.body;if(barre.parentNode!==hote)hote.appendChild(barre);
     barre.style.display="flex";
-    var r=champ.getBoundingClientRect(),x=Math.max(4,r.right-126),y=Math.max(4,r.top-46);
+    var r=champ.getBoundingClientRect(),large=barre.offsetWidth||250,x=Math.max(4,r.right-large),choisi=champ.selectionEnd>champ.selectionStart;
+    /* texte sélectionné : en bas, le menu du téléphone occupe le haut */
+    var y=choisi?Math.min(((window.visualViewport&&window.visualViewport.height)||window.innerHeight)-48,r.bottom+2):Math.max(4,r.top-48);
     barre.style.left=x+"px";barre.style.top=y+"px";
     var br=barre.getBoundingClientRect();barre.style.left=(2*x-br.left)+"px";barre.style.top=(2*y-br.top)+"px";
   }
@@ -767,6 +771,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
   document.addEventListener("focusout",function(e){if(e.target===champ)setTimeout(montrer,150)});
   document.addEventListener("input",function(e){if(e.target===champ)setTimeout(montrer,30)});
   window.addEventListener("resize",function(){setTimeout(montrer,100)});
+  document.addEventListener("selectionchange",function(){if(champ&&document.activeElement===champ)setTimeout(montrer,50)});
 })();
 </script>
 <script>
