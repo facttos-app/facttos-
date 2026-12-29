@@ -1,7 +1,8 @@
 /* FACTYOS — service worker
    Principe : on va TOUJOURS chercher la version la plus récente sur le site.
    La copie gardée en mémoire ne sert que lorsque le téléphone est hors connexion. */
-var CACHE = "factyos-v3";
+/* Changer ce numéro à chaque mise à jour pour afficher « Nouvelle version disponible » */
+var CACHE = "factyos-v4";
 var BASE = ["./", "index.html", "confidentialite.html", "manifest.json"];
 
 self.addEventListener("install", function (e) {
@@ -57,7 +58,7 @@ self.addEventListener("push", function (e) {
       if (visible) return;
       return self.registration.showNotification(d.title || "Nouveau message", {
         body: d.body || "",
-        icon: "icon-192.png",
+        icon: "icon-v4-192.png",
         tag: d.conversationId || "message",
         renotify: true,
         data: { conversationId: d.conversationId || null }
