@@ -2854,7 +2854,16 @@ function openStory(uid,startAt){
   if(!items.length)return;
   var first=startAt;
   if(first==null){first=0;for(var k=0;k<items.length;k++){if(!stSeen[items[k].id]){first=k;break}}}
-  stView={uid:uid,items:items,i:first};
+  var ordre=[];
+  if(uid!==me.id){
+    ordre=stGroups().filter(function(g){return g.uid!==me.id}).sort(function(a,b){
+      if(!!a.unseen!==!!b.unseen)return a.unseen?-1:1;
+      return new Date(b.last.created_at)-new Date(a.last.created_at);
+    }).map(function(g){return g.uid});
+    var p=ordre.indexOf(uid);
+    ordre=p<0?[]:ordre.slice(p+1).concat(ordre.slice(0,p));
+  }
+  stView={uid:uid,items:items,i:first,suite:ordre};
   showStory();if(!$("sv").open)$("sv").showModal();
 }
 function startStoryTimer(){
@@ -2893,7 +2902,16 @@ async function showStory(){
 }
 function nextStory(){
   var v=stView;if(!v)return;
-  if(v.i+1>=v.items.length){closeStory();return}
+  if(v.i+1>=v.items.length){
+    var reste=v.suite||[];
+    while(reste.length){
+      var u=reste.shift(),it=stFeed.filter(function(x){return x.user_id===u});
+      if(!it.length)continue;
+      var k=0;while(k<it.length-1&&stSeen[it[k].id])k++;
+      if(stSeen[it[k].id])k=0;
+      stView={uid:u,items:it,i:k,suite:reste};showStory();return;
+    }
+    closeStory();return}
   v.i++;showStory();
 }
 function prevStory(){var v=stView;if(!v)return;if(v.i>0)v.i--;showStory()}
