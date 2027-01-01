@@ -1652,7 +1652,9 @@ async function startRec(c){
   rec={cid:c.id,mr:mr,stream:stream,chunks:[],t0:Date.now(),phase:"rec",mime:mr.mimeType||mime||"audio/webm",secs:0,timer:null,url:"",audio:null,blob:null,sending:false};
   mr.ondataavailable=function(e){if(rec&&e.data&&e.data.size)rec.chunks.push(e.data)};
   mr.onstop=finishRec;
-  mr.start();
+  mr.start(1000);
+  var moi=rec;
+  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){if(rec===moi&&moi.phase==="rec"&&!moi.stopping)moi.wl=w;else w.release()},function(){})}catch(e){}
   rec.timer=setInterval(tickRec,250);
   drawRec();
 }
@@ -1664,7 +1666,7 @@ function tickRec(){
 }
 function stopRec(){
   if(!rec||rec.phase!=="rec"||rec.stopping)return;
-  rec.stopping=true;clearInterval(rec.timer);
+  rec.stopping=true;clearInterval(rec.timer);lacherEcran();
   rec.secs=Math.round((Date.now()-rec.t0)/1000);
   try{rec.mr.stop()}catch(e){finishRec()}
   try{rec.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
@@ -1677,8 +1679,10 @@ function finishRec(){
   rec.audio.ontimeupdate=updReview;rec.audio.onended=updReview;rec.audio.onpause=updReview;rec.audio.onplay=updReview;
   drawRec();
 }
+function lacherEcran(){if(rec&&rec.wl){rec.wl.release().catch(function(){});rec.wl=null}}
+document.addEventListener("visibilitychange",function(){if(document.hidden&&rec&&rec.phase==="rec")stopRec()});
 function cancelRec(){
-  if(!rec)return;
+  if(!rec)return;lacherEcran();
   clearInterval(rec.timer);
   try{if(rec.mr&&rec.mr.state!=="inactive"){rec.mr.onstop=null;rec.mr.stop()}}catch(e){}
   try{rec.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
@@ -2860,10 +2864,13 @@ function startStoryTimer(){
   var v=stView;if(!v)return;
   var bars=$("svp").children;
   for(var k=0;k<bars.length;k++){bars[k].firstChild.className=k<v.i?"done":(k===v.i?"run":"")}
-  stTimer=setTimeout(nextStory,5500);
+  stLeft=5500;stT0=Date.now();stRun=true;
+  if(stHeld){pauseStory();return}
+  stTimer=setTimeout(nextStory,stLeft);
 }
+var stLeft=5500,stT0=0,stRun=false,stHeld=false,stDown=0,stSkip=false;
 async function showStory(){
-  clearTimeout(stTimer);
+  clearTimeout(stTimer);stRun=false;
   var v=stView;if(!v)return;
   var s=v.items[v.i];markSeen(s.id);
   $("svp").innerHTML=v.items.map(function(){return '<span class="pb"><i></i></span>'}).join("");
@@ -2898,7 +2905,15 @@ function closeStory(){
 }
 $("sv").addEventListener("close",function(){clearTimeout(stTimer);stView=null;if(tab==="actu")renderActu()});
 $("svx").onclick=closeStory;
+$("svc").style.cssText+=";touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none";
+$("svc").addEventListener("pointerdown",function(){stHeld=true;stSkip=false;stDown=Date.now();pauseStory()});
+["pointerup","pointercancel","pointerleave"].forEach(function(n){$("svc").addEventListener(n,function(){
+  if(!stHeld)return;stHeld=false;stSkip=Date.now()-stDown>300;
+  if(stView&&$("svp").querySelector("i.run"))resumeStory();
+})});
+$("svc").addEventListener("contextmenu",function(e){e.preventDefault()});
 $("svc").onclick=function(e){
+  if(stSkip){stSkip=false;return}
   var r=this.getBoundingClientRect();
   if(e.clientX-r.left<r.width*.33)prevStory();else nextStory();
 };
@@ -3874,8 +3889,12 @@ function statsTot(m){
 }
 function statsLabel(s){var x=stStats[s.id]||{views:0,reactions:0,replies:0};return "👁 "+x.views+" · ❤ "+x.reactions+" · 💬 "+x.replies+" ›"}
 var STORY_EMO="👍 ❤️ 😂 😮 😢 🙏 🔥 😍 🥰 😘 😎 🤩 😊 😁 🤣 😅 😉 🤗 🤔 😳 😱 😭 😡 🥺 👏 🙌 💪 👌 ✌️ 🤝 💯 ✨ 🎉 🎁 🌹 💐 ☀️ ⭐ 🌟 💔 💕 💖 🤍 🧡 💛 💚 💙 💜 🖤".split(" ");
-function pauseStory(){clearTimeout(stTimer);$("svp").classList.add("paused")}
-function resumeStory(){$("svp").classList.remove("paused");startStoryTimer()}
+function pauseStory(){clearTimeout(stTimer);if(stRun){stLeft=Math.max(300,stLeft-(Date.now()-stT0));stRun=false}$("svp").classList.add("paused")}
+function resumeStory(){
+  $("svp").classList.remove("paused");
+  if(!stView||!$("svp").querySelector("i.run")){startStoryTimer();return}
+  clearTimeout(stTimer);stT0=Date.now();stRun=true;stTimer=setTimeout(nextStory,stLeft);
+}
 function recordView(s){
   if(!s||s.user_id===me.id||stViewed[s.id]||offlineMode)return;
   stViewed[s.id]=1;sb.rpc("status_view",{sid:s.id}).then(function(){},function(){});
