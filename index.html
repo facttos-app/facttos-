@@ -473,7 +473,7 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
   <main class="chat" id="chat"></main>
 </div>
 
-<input type="file" id="fst" accept="image/*" hidden>
+<input type="file" id="fst" accept="image/*" hidden><input type="file" id="fsv" accept="video/*" hidden><input type="file" id="fsa" accept="audio/*" hidden>
 
 <dialog id="fo" class="pgdlg">
   <div class="fohd"><button type="button" id="fobk" aria-label="Retour">←</button><h2 id="fot">Formation</h2><button type="button" id="fomn" aria-label="Menu">⋮</button></div>
@@ -2802,12 +2802,18 @@ $("sp").onclick=function(e){
   var o=e.target.closest(".srow[data-u]");if(o)openStory(o.dataset.u);
 };
 function statusSheet(){
-  sheet([{t:"✍ Statut texte",f:function(){openComposer("text")}},{t:"🖼 Statut photo",f:function(){$("fst").click()}}]);
+  sheet([{t:"✍ Statut texte",f:function(){openComposer("text")}},{t:"🖼 Statut photo",f:function(){$("fst").click()}},{t:"🎥 Statut vidéo",f:function(){$("fsv").click()}},{t:"🎵 Statut audio",f:function(){$("fsa").click()}}]);
 }
 $("fst").onchange=async function(){
   var f=this.files[0];this.value="";if(!f)return;
   if(!/^image\//.test(f.type)){alert("Choisis une photo.");return}
   try{openComposer("photo",await shrinkImage(f,1080,.75))}catch(e){alert("Photo non lisible : "+(e.message||e))}
+};
+$("fsv").onchange=$("fsa").onchange=function(){
+  var f=this.files[0],mode=this.id==="fsv"?"video":"audio";this.value="";if(!f)return;
+  if(f.type.indexOf(mode+"/")!==0){alert("Ce fichier n'est pas un fichier "+(mode==="video"?"vidéo":"audio")+".");return}
+  if(f.size>20*1048576){alert("Fichier trop lourd : 20 Mo au maximum.");return}
+  openComposer(mode,f);
 };
 function openComposer(mode,blob){
   if(offlineMode){alert("Connexion internet nécessaire pour publier un statut.");return}
@@ -2817,7 +2823,7 @@ function openComposer(mode,blob){
 function drawComposer(){
   var s=scS,box=$("scb");
   box.style.background=s.mode==="text"?stBg[s.bg]:"#000";
-  box.innerHTML=s.mode==="text"?'<textarea id="sct" maxlength="300" placeholder="Écris ton statut…"></textarea>':'<img src="'+s.url+'" alt="Aperçu"><input id="sct" maxlength="150" placeholder="Ajouter une légende…" autocomplete="off">';
+  box.innerHTML=s.mode==="text"?'<textarea id="sct" maxlength="300" placeholder="Écris ton statut…"></textarea>':(s.mode==="video"?'<video src="'+s.url+'" controls playsinline style="max-width:100%;max-height:100%"></video>':s.mode==="audio"?'<audio src="'+s.url+'" controls style="width:100%"></audio>':'<img src="'+s.url+'" alt="Aperçu">')+'<input id="sct" maxlength="150" placeholder="Ajouter une légende…" autocomplete="off">';
   $("scc").innerHTML=s.mode==="text"?stBg.map(function(c,i){return '<button type="button" class="sw'+(i===s.bg?' on':'')+'" data-i="'+i+'" style="background:'+c+'" aria-label="Couleur"></button>'}).join(""):"";
 }
 $("scc").onclick=function(e){
@@ -2825,6 +2831,7 @@ $("scc").onclick=function(e){
   var t=$("sct").value;scS.bg=+b.dataset.i;drawComposer();$("sct").value=t;
 };
 function closeComposer(){
+  $("scb").innerHTML="";
   if(scS&&scS.url)URL.revokeObjectURL(scS.url);
   scS=null;if($("sc").open)$("sc").close();
 }
@@ -2842,6 +2849,12 @@ $("scp").onclick=async function(){
       var u=await sb.storage.from("status").upload(path,s.blob,{contentType:"image/jpeg"});
       if(u.error)throw u.error;
       row.image_path=path;
+    }else if(s.mode==="video"||s.mode==="audio"){
+      var ext=((s.blob.name||"").split(".").pop()||"").toLowerCase().replace(/[^a-z0-9]/g,"")||(s.mode==="video"?"mp4":"mp3");
+      var chemin=me.id+"/"+newId()+"."+ext;
+      var up=await sb.storage.from("status").upload(chemin,s.blob,{contentType:s.blob.type});
+      if(up.error)throw up.error;
+      row.image_path=chemin;
     }
     var r=await sb.from("statuses").insert(row);
     if(r.error){if(row.image_path)await sb.storage.from("status").remove([row.image_path]);throw r.error}
@@ -2873,6 +2886,8 @@ function startStoryTimer(){
   var v=stView;if(!v)return;
   var bars=$("svp").children;
   for(var k=0;k<bars.length;k++){bars[k].firstChild.className=k<v.i?"done":(k===v.i?"run":"")}
+  var m=$("svmed");
+  if(m){m.onended=nextStory;if(stHeld)pauseStory();else jouerStatut(m);return}
   stLeft=5500;stT0=Date.now();stRun=true;
   if(stHeld){pauseStory();return}
   stTimer=setTimeout(nextStory,stLeft);
@@ -2890,6 +2905,20 @@ async function showStory(){
     c.style.background=stBg[(s.bg||0)%stBg.length];
     c.innerHTML='<div class="svt">'+esc(s.body||"")+'</div>';
     startStoryTimer();
+  }else if(s.kind==="video"||s.kind==="audio"){
+    c.style.background="#000";c.innerHTML='<div class="svcap">Chargement…</div>';
+    var lien=await signStatus(s.image_path);
+    if(stView!==v||v.items[v.i]!==s)return;
+    c.innerHTML=(s.kind==="video"?'<video id="svmed" playsinline style="max-width:100%;max-height:100%"></video>':'<div style="font-size:72px">🎵</div><audio id="svmed"></audio>')+'<div class="svcap">'+esc(s.body||"")+'</div>';
+    var m=$("svmed");
+    m.onplaying=function(){
+      $("svp").classList.remove("paused");
+      var b=$("svp").querySelector("i.run");
+      if(b&&isFinite(m.duration))b.style.animationDuration=m.duration+"s";
+    };
+    m.onwaiting=m.onpause=function(){$("svp").classList.add("paused")};
+    m.onerror=function(){toast("Lecture impossible sur ce téléphone")};
+    if(lien){m.src=lien;startStoryTimer()}
   }else{
     c.style.background="#000";
     c.innerHTML='<img alt="Statut" id="svi"><div class="svcap">'+esc(s.body||"")+'</div>';
@@ -2921,7 +2950,7 @@ function closeStory(){
   if(tab==="actu")renderActu();
   updateActuBadge();
 }
-$("sv").addEventListener("close",function(){clearTimeout(stTimer);stView=null;if(tab==="actu")renderActu()});
+$("sv").addEventListener("close",function(){$("svc").innerHTML="";clearTimeout(stTimer);stView=null;if(tab==="actu")renderActu()});
 $("svx").onclick=closeStory;
 $("svc").style.cssText+=";touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none";
 $("svc").addEventListener("pointerdown",function(){stHeld=true;stSkip=false;stDown=Date.now();pauseStory()});
@@ -2937,7 +2966,7 @@ $("svc").onclick=function(e){
 };
 $("svm").onclick=function(){
   var v=stView;if(!v)return;
-  clearTimeout(stTimer);
+  pauseStory();
   var s=v.items[v.i],uid=v.uid;
   if(uid===me.id){
     sheet([{t:"🗑 Supprimer ce statut",d:true,f:async function(){
@@ -3907,10 +3936,15 @@ function statsTot(m){
 }
 function statsLabel(s){var x=stStats[s.id]||{views:0,reactions:0,replies:0};return "👁 "+x.views+" · ❤ "+x.reactions+" · 💬 "+x.replies+" ›"}
 var STORY_EMO="👍 ❤️ 😂 😮 😢 🙏 🔥 😍 🥰 😘 😎 🤩 😊 😁 🤣 😅 😉 🤗 🤔 😳 😱 😭 😡 🥺 👏 🙌 💪 👌 ✌️ 🤝 💯 ✨ 🎉 🎁 🌹 💐 ☀️ ⭐ 🌟 💔 💕 💖 🤍 🧡 💛 💚 💙 💜 🖤".split(" ");
-function pauseStory(){clearTimeout(stTimer);if(stRun){stLeft=Math.max(300,stLeft-(Date.now()-stT0));stRun=false}$("svp").classList.add("paused")}
+function jouerStatut(m){
+  var p=m.play();
+  if(p)p.catch(function(){m.controls=true;$("svp").classList.add("paused")});
+}
+function pauseStory(){clearTimeout(stTimer);if($("svmed"))$("svmed").pause();if(stRun){stLeft=Math.max(300,stLeft-(Date.now()-stT0));stRun=false}$("svp").classList.add("paused")}
 function resumeStory(){
   $("svp").classList.remove("paused");
   if(!stView||!$("svp").querySelector("i.run")){startStoryTimer();return}
+  if($("svmed")){jouerStatut($("svmed"));return}
   clearTimeout(stTimer);stT0=Date.now();stRun=true;stTimer=setTimeout(nextStory,stLeft);
 }
 function recordView(s){
