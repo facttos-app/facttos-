@@ -8431,15 +8431,13 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     history.replaceState(null,"",location.pathname+location.hash);
   }else{try{id=localStorage.getItem(CLE)}catch(e){id=null}}
   if(ok(id)){
-    var inscriptionProposee=false,essais=0;
     var t=setInterval(function(){
       var moi=window.FACTTOS&&window.FACTTOS.me();
       if(moi&&window.PAGES){
         clearInterval(t);try{localStorage.removeItem(CLE)}catch(e){}
         window.PAGES.open();window.PAGES.openPage(id);return;
       }
-      var a=document.getElementById("auth"),n=document.getElementById("an"),b=document.getElementById("at");
-      if(!inscriptionProposee&&++essais>3&&a&&!a.hidden&&n&&b){inscriptionProposee=true;if(n.hidden)b.click()}
+      
     },500);
   }
   document.addEventListener("click",async function(e){
