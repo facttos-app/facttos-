@@ -389,16 +389,31 @@ dialog.appop::backdrop{background:rgba(0,0,0,.8)}
 <section class="auth" id="auth" hidden>
   <div class="card">
     <div class="logo" aria-label="FACTOS BEN">FAC<i>TOS</i> BEN</div>
-    <p id="sub">Connecte-toi pour retrouver tes conversations.</p>
-    <form id="af">
+    <p id="sub" hidden></p>
+    <div id="choix" style="font-size:18px">
+      <style>#choix h2{font-size:26px}#choix p{font-size:18px;line-height:1.5}#choix button{font-size:18px}.auth{height:100%;overflow-y:auto;overflow-x:hidden}@media (max-height:760px){.auth{padding:10px}.auth .card{padding:16px}#choix h2{font-size:21px;margin:6px 0}#choix p{font-size:16px;line-height:1.35;margin:8px 0}#choix strong{padding:8px 10px!important}}</style>
+      <h2>Bienvenue sur FACTOS BEN</h2>
+      <p>Votre plateforme d’échange, de formation, d’éducation, d’opportunités de bourses, de ventes, d’achats, de publicité et bien d’autres surprises.</p>
+      <p><strong style="display:block;color:#fff;background:#7B2FF7;padding:10px 12px;border-radius:10px;margin-bottom:8px">C’est votre première fois sur cette plateforme&nbsp;?</strong> Si oui, cliquez sur «&nbsp;Créer mon compte&nbsp;». Sinon, cliquez sur «&nbsp;Se connecter&nbsp;».</p>
+      <button class="send full" id="cup" type="button">Créer mon compte</button>
+      <button class="send full" id="cin" type="button" style="margin-top:12px">Se connecter</button>
+    </div>
+    <form id="af" hidden>
       <input class="field" id="an" placeholder="Ton prénom ou pseudo" maxlength="30" autocomplete="nickname" hidden>
+      <div id="axtra" hidden>
+        <input class="field" id="apays" placeholder="Pays" maxlength="56" autocomplete="country-name">
+        <input class="field" id="anum" type="tel" placeholder="Numéro avec indicatif (+229…)" pattern="\+?[0-9 ]{8,20}" maxlength="20" autocomplete="tel">
+        <label for="anais">Date de naissance (jour/mois/année)</label>
+        <input class="field" id="anais" type="date" min="1900-01-01" max="2017-01-01" autocomplete="bday">
+        <select class="field" id="asexe" aria-label="Sexe"><option value="">Sexe</option><option>Masculin</option><option>Féminin</option></select>
+      </div>
       <input class="field" id="ae" type="email" placeholder="Adresse e-mail" required autocomplete="email">
       <input class="field" id="ap" type="password" placeholder="Mot de passe (6 caractères minimum)" required minlength="6" autocomplete="current-password">
       <p class="msg" id="am" hidden></p>
       <button class="send full" id="ab" type="submit">Se connecter</button>
     </form>
-    <button class="link" id="forgot" type="button">Mot de passe oublié ?</button>
-    <button class="link" id="at" type="button">Pas de compte ? Créer un compte</button>
+    <button class="link" id="forgot" type="button" hidden>Mot de passe oublié ?</button>
+    <button class="link" id="at" type="button" hidden>Pas de compte ? Créer un compte</button>
     <a class="link" href="confidentialite.html" target="_blank" rel="noopener" style="text-decoration:none;font-weight:400;font-size:14px">Confidentialité et conditions</a>
   </div>
 </section>
@@ -786,12 +801,15 @@ function cropSquare(file,size,q){
 }
 
 /* ---- Connexion / inscription ---- */
-function mode(s){signup=s;$("an").hidden=!s;$("an").required=s;$("ab").textContent=s?"Créer mon compte":"Se connecter";$("at").textContent=s?"Déjà un compte ? Se connecter":"Pas de compte ? Créer un compte";$("sub").textContent=s?"Crée ton compte FACTOS BEN en quelques secondes.":"Connecte-toi pour retrouver tes conversations.";$("ap").autocomplete=s?"new-password":"current-password";$("forgot").hidden=s;say($("am"),"")}
+function mode(s){signup=s;$("an").hidden=!s;$("an").required=s;$("axtra").hidden=!s;["apays","anum","anais","asexe"].forEach(function(i){$(i).required=s});$("ab").textContent=s?"Créer mon compte":"Se connecter";$("at").textContent=s?"Déjà un compte ? Se connecter":"Pas de compte ? Créer un compte";$("sub").textContent=s?"Crée ton compte FACTOS BEN en quelques secondes.":"Connecte-toi pour retrouver tes conversations.";$("ap").autocomplete=s?"new-password":"current-password";$("forgot").hidden=s;say($("am"),"")}
 $("at").onclick=function(){mode(!signup)};
+function choisir(s){$("choix").hidden=true;$("sub").hidden=false;$("af").hidden=false;$("at").hidden=false;mode(s)}
+$("cin").onclick=function(){choisir(false)};
+$("cup").onclick=function(){choisir(true)};
 $("af").onsubmit=async function(e){
   e.preventDefault();say($("am"),"");$("ab").disabled=true;
   var em=$("ae").value.trim(),pw=$("ap").value,r;
-  if(signup)r=await sb.auth.signUp({email:em,password:pw,options:{data:{name:$("an").value.trim()}}});
+  if(signup)r=await sb.auth.signUp({email:em,password:pw,options:{data:{name:$("an").value.trim(),pays:$("apays").value.trim(),numero:$("anum").value.trim(),date_naissance:$("anais").value,sexe:$("asexe").value}}});
   else r=await sb.auth.signInWithPassword({email:em,password:pw});
   $("ab").disabled=false;
   if(r.error){say($("am"),r.error.message.indexOf("Invalid login")>=0?"E-mail ou mot de passe incorrect.":r.error.message);return}
