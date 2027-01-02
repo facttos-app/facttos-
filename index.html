@@ -2638,11 +2638,15 @@ async function loadStatList(key,label){
     +(list.length?list.map(userRow).join(""):'<div class="empty">Personne pour cette rubrique.</div>');
 }
 function refreshUsers(){statCache=null;if(statKey)loadStatList(statKey,statLabel);else loadUsers()}
-async function loadStats(){
+setInterval(function(){
+  if($("adp").open&&apv==="stats"&&!statKey&&!document.hidden&&navigator.onLine&&$("apt").textContent==="Statistiques"&&$("apl").querySelector(".stg"))loadStats(true);
+},30000);
+async function loadStats(discret){
   statKey=null;
   $("apt").textContent="Statistiques";
-  $("apl").innerHTML='<div class="empty">Chargement…</div>';
+  if(!discret)$("apl").innerHTML='<div class="empty">Chargement…</div>';
   var r=await sb.rpc("admin_stats");
+  if(discret&&(r.error||statKey||apv!=="stats"))return;
   if(r.error){$("apl").innerHTML='<div class="empty">'+esc(r.error.message)+'</div>';return}
   var d=r.data||{};
   var cards=[["Inscrits",d.total,"total"],["En ligne maintenant",d.online_now,"online"],["Connectés aujourd'hui",d.active_today,"today"],["Connectés sur 7 jours",d.active_7d,"d7"],["Connectés sur 30 jours",d.active_30d,"d30"],["Nouveaux aujourd'hui",d.new_today,"new_today"],["Nouveaux sur 7 jours",d.new_7d,"new_7d"],["Nouveaux sur 30 jours",d.new_30d,"new_30d"],["Comptes suspendus",d.banned,"banned"],["Messages aujourd'hui",d.messages_today,"msgs"],["Conversations",d.conversations,"convs"],["Groupes",d.groups,"groups"]];
