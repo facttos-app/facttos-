@@ -2649,7 +2649,7 @@ async function loadStats(discret){
   if(discret&&(r.error||statKey||apv!=="stats"))return;
   if(r.error){$("apl").innerHTML='<div class="empty">'+esc(r.error.message)+'</div>';return}
   var d=r.data||{};
-  var cards=[["Inscrits",d.total,"total"],["En ligne maintenant",d.online_now,"online"],["Connectés aujourd'hui",d.active_today,"today"],["Connectés sur 7 jours",d.active_7d,"d7"],["Connectés sur 30 jours",d.active_30d,"d30"],["Nouveaux aujourd'hui",d.new_today,"new_today"],["Nouveaux sur 7 jours",d.new_7d,"new_7d"],["Nouveaux sur 30 jours",d.new_30d,"new_30d"],["Comptes suspendus",d.banned,"banned"],["Messages aujourd'hui",d.messages_today,"msgs"],["Conversations",d.conversations,"convs"],["Groupes",d.groups,"groups"]];
+  var cards=[["Inscrits",d.total,"total"],["En ligne maintenant",d.online_now,"online"],["Connectés aujourd'hui",d.active_today,"today"],["Connectés sur 7 jours",d.active_7d,"d7"],["Connectés sur 30 jours",d.active_30d,"d30"],["Nouveaux aujourd'hui",d.new_today,"new_today"],["Nouveaux sur 7 jours",d.new_7d,"new_7d"],["Nouveaux sur 30 jours",d.new_30d,"new_30d"],["Comptes suspendus",d.banned,"banned"],["Messages aujourd'hui",d.messages_today,"msgs"],["Discussions actives aujourd'hui",d.conversations],["Groupes",d.groups,"groups"]];
   statTiles={};cards.forEach(function(c){if(c[2])statTiles[c[2]]=c[1]});
   $("apl").innerHTML='<div class="stg">'+cards.map(function(c){
     var inner='<b>'+(c[1]==null?"—":c[1])+'</b><span>'+c[0]+'</span>';
