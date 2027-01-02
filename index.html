@@ -7665,22 +7665,25 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
         +'<span><small>'+type+'</small><span>'+label(n)+'</span><small>'+timeAgo(n.created_at)+'</small></span></button>';
     }).join("");
   }
+  /* ce qui a déjà été vu dans la cloche n'est plus compté */
+  function lireVus(){try{return JSON.parse(localStorage.getItem("ftb_cloche_"+uid))||{}}catch(e){return {}}}
+  function cles(){return [].concat(
+    invs.map(function(f){return "i"+f.fid}),cands.map(function(x){return "c"+x.user_id}),
+    cors.map(function(x){return "k"+x.cid}),atts.map(function(x){return "a"+x.cid}))}
   async function refreshBadge(){
     if(!sbc()||!uid)return;
     var n=0;
     try{var r=await sbc().rpc("notifications_unread_count");n=+r.data||0}catch(e){}
     try{await loadInvites()}catch(e){}
-    n+=invs.length;
     try{await loadCands()}catch(e){}
-    n+=cands.length;
     try{await loadCors()}catch(e){}
-    n+=cors.filter(function(x){return !x.vue}).length;
     try{await loadAtts()}catch(e){}
-    n+=atts.filter(function(x){return !x.vu}).length;
     try{await loadDec()}catch(e){}
     n+=dec.filter(function(x){return !x.vue}).length;
     try{await loadInsc()}catch(e){}
     n+=insc.filter(function(x){return !x.vue}).length;
+    var dejaVu=lireVus();
+    n+=cles().filter(function(k){return !dejaVu[k]}).length;
     var d=$("nbdot");
     if(d){d.textContent=n>99?"99+":n;d.classList.toggle("on",n>0)}
     if(bellEl)bellEl.setAttribute("aria-label",n?"Notifications : "+n+" nouvelles":"Notifications");
@@ -7699,11 +7702,13 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
       try{await loadCors()}catch(e){}
       try{await loadCands()}catch(e){}
       render();
+      try{var v=lireVus();cles().forEach(function(k){v[k]=1});localStorage.setItem("ftb_cloche_"+uid,JSON.stringify(v))}catch(e){}
       var nv=dec.filter(function(x){return !x.vue}).map(function(x){return x.id});
       if(nv.length){var rd=await sbc().rpc("mes_decisions_vues",{ids:nv});if(!rd.error)dec.forEach(function(x){x.vue=true})}
       var vus=insc.filter(function(x){return !x.vue}).map(function(x){return x.id});
       if(vus.length){var rv=await sbc().rpc("inscriptions_marquer_vues",{ids:vus});if(!rv.error)insc.forEach(function(x){x.vue=true})}
-      await sbc().rpc("notifications_mark_read",{p_id:null});
+      var lu=await sbc().rpc("notifications_mark_read",{p_id:null});
+      if(lu.error)throw lu.error;
       items.forEach(function(n){n.is_read=true});
       refreshBadge();
     }catch(e){
