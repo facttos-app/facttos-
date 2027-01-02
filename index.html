@@ -8584,6 +8584,46 @@ window.FACTTOS={sb:sb,me:function(){return me},convs:function(){return convs},op
     }finally{occupe=false}
   }
   setInterval(tour,1000);
+  /* point vert dans la liste des discussions */
+  var css=document.createElement("style");
+  css.textContent="#list .av.enl{position:relative}#list .av.enl::after{content:'';position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:#22a745;border:2px solid var(--bg)}#list .av[data-il]{position:relative}#list .av[data-il]::after{content:attr(data-il);position:absolute;right:-6px;bottom:-3px;padding:1px 4px;border-radius:8px;background:var(--bg);color:#16833a;font-size:11px;font-weight:700;line-height:1.3;white-space:nowrap}";
+  document.head.appendChild(css);
+  var enLigne={},derniereVue={},vuListe=0,enCours=false;
+  function ilYa(t){
+    var m=Math.max(1,Math.floor((Date.now()-new Date(t).getTime())/60000));
+    return m<60?m+"min":m<1440?Math.floor(m/60)+"h":"";
+  }
+  function points(){
+    var rows=document.querySelectorAll("#list .row[data-id]");
+    for(var i=0;i<rows.length;i++){var v=rows[i].querySelector(".av");if(!v)continue;
+      var id=rows[i].dataset.id,on=!!enLigne[id],txt=!on&&derniereVue[id]?ilYa(derniereVue[id]):"";
+      v.classList.toggle("enl",on);
+      if(!txt)v.removeAttribute("data-il");else if(v.getAttribute("data-il")!==txt)v.setAttribute("data-il",txt);
+    }
+  }
+  async function tourListe(){
+    var F=window.FACTTOS;if(!F||!F.me()||document.hidden)return;
+    if(!navigator.onLine)enLigne={};
+    points();
+    if(!navigator.onLine||enCours||Date.now()-vuListe<30000)return;
+    var ids=[].slice.call(document.querySelectorAll("#list .row[data-id]"),0,30).map(function(r){return r.dataset.id});
+    if(!ids.length)return;
+    enCours=true;vuListe=Date.now();
+    try{
+      var res=await Promise.all(ids.map(function(id){return F.sb.rpc("presence_discussion",{cid:id})}));
+      var n={},vues={},moi=F.me().id,discussions=F.convs();
+      res.forEach(function(r,i){
+        var c=discussions.filter(function(x){return String(x.id)===ids[i]})[0];
+        if(r.error||!c||c.group)return;
+        var a=(r.data||[]).filter(function(x){return x.uid!==moi})[0];
+        if(a&&!a.en_ligne&&a.vu)vues[ids[i]]=a.vu;
+      });
+      derniereVue=vues;
+      res.forEach(function(r,i){if(!r.error&&(r.data||[]).some(function(x){return x.uid!==moi&&x.en_ligne}))n[ids[i]]=true});
+      enLigne=n;points();
+    }catch(e){}finally{enCours=false}
+  }
+  setInterval(tourListe,1000);
   document.addEventListener("visibilitychange",function(){if(!document.hidden){signal=0;quand=0}});
 })();
 </script>
