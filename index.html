@@ -6040,7 +6040,7 @@ var PAGES=(function(){
     if(st.view==="page")return renderPage();
     if(st.view==="form")return renderForm();
     if(st.view==="compose")return renderCompose();
-    if(st.view==="one")return renderOne();
+    if(st.view==="one")return renderOne().catch(function(e){var b=$("pgl")||$("pgbody");if(b)b.innerHTML='<p class="mute">Erreur d\'affichage : '+esc(e&&e.message||e)+'</p>'});
     return renderHome();
   }
 
